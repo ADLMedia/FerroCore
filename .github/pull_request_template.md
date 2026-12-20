@@ -16,5 +16,5 @@ Bu PR ile yapılan değişiklikleri kısaca açıklayın.
   python -m unittest discover -s tests -v
   ```
 - [ ] `src/ferrocore/cad/` veya açı hesaplamaları değiştirildiyse [docs/TEKLA_ANGLES_SPEC.md](docs/TEKLA_ANGLES_SPEC.md) kuralları doğrulandı.
-- [ ] Yeni bağımlılık eklendiyse `requirements.txt`, `pyproject.toml` ve `THIRD_PARTY_LICENSES.md` güncellendi.
-- [ ] Kullanıcıyı etkileyen değişiklikler `CHANGELOG.md` dosyasına işlendi.
+- [ ] Yeni bağımlılık eklendiyse `requirements.txt`, `pyproject.toml` ve `docs/THIRD_PARTY_LICENSES.md` güncellendi.
+- [ ] Kullanıcıyı etkileyen değişiklikler `docs/CHANGELOG.md` dosyasına işlendi.

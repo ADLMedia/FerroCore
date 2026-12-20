@@ -1,12 +1,15 @@
 <p align="center">
+  <strong>English</strong> | <a href="docs/README.tr.md">Türkçe</a>
+</p>
+
+<p align="center">
   <img src="assets/ferrocore.png" alt="FerroCore Logo" width="110" />
 </p>
 
 <h1 align="center">FerroCore</h1>
 
 <p align="center">
-  <strong>Tekla Structures (19.0 – 2026.0) için Çelik Metraj, Stok Düşümü & 2D CAD Kesim Föyü Uygulaması</strong><br />
-  <em>Structural Steel Estimation, Stock Deduction & Shop-Floor 2D Cutting Sheet Suite for Tekla Structures</em>
+  <strong>Structural Steel Estimation, Stock Deduction & 2D CAD Cutting Sheet Suite for Tekla Structures (19.0 – 2026.0)</strong>
 </p>
 
 <p align="center">
@@ -19,106 +22,106 @@
 
 ---
 
-## Mühendisler İçin Tek Tık Kurulum (Python Gerekmez)
+## One-Click Installer for Engineers (No Python Required)
 
-Bilgisayarında Python veya herhangi bir kütüphane kurulu olmayan mühendisler için tek dosya kurulum paketi hazırdır:
+A standalone, zero-dependency Windows installer is ready for structural engineers — no Python or third-party libraries needed:
 
-1. [**Releases → v1.0.0**](https://github.com/ADLMedia/FerroCore/releases/tag/v1.0.0) sayfasından **`FerroCore_Setup_v1.0.0.exe`** dosyasını indirin.
-2. Çift tıklayıp **"Kurulumu Başlat"** butonuna basın.
-3. Kurulum sihirbazı otomatik olarak:
-   - Bağımsız `FerroCore.exe` uygulamasını kurar,
-   - Bilgisayardaki tüm **Tekla Structures** sürümlerini (`19.0`, `2023.0`, `2025.0`, `2026.0`) tarayıp `.rpt` şablonlarını (`-- Teklif_Listesi`, `-- Kesim_Listesi`) ve makroları (`FerroCore_Teklif`, `FerroCore_Kesim`) otomatik yükler,
-   - `.tmetraj` dosya ilişkilendirmesini, Masaüstü & Başlat Menüsü kısayollarını ve Windows Program Kaldırıcıyı oluşturur.
+1. Download **`FerroCore_Setup_vX.Y.Z.exe`** from the [**Latest Release**](https://github.com/ADLMedia/FerroCore/releases/latest) page.
+2. Double-click and press **"Kurulumu Başlat"** (no administrator privileges required).
+3. The setup wizard automatically:
+   - Installs the standalone `FerroCore.exe` desktop application,
+   - Detects all installed **Tekla Structures** versions (`19.0`, `2023.0`, `2025.0`, `2026.0`) and deploys `.rpt` templates (`-- Teklif_Listesi`, `-- Kesim_Listesi`) and macros (`FerroCore_Teklif`, `FerroCore_Kesim`),
+   - Registers `.tmetraj` file associations, Desktop & Start Menu shortcuts, and Windows Uninstaller entries.
 
 ---
 
-## Tekla İçinden Çalışma Akışı
+## Tekla Workflow
 
 ```mermaid
 flowchart LR
-    T["Tekla Structures<br/>(19.0 – 2026.0)"] -->|"-- Kesim_Listesi.tmetraj.rpt<br/>veya FerroCore_Kesim Makrosu"| H["FerroCore.exe<br/>(Arka Plan / Headless Mod)"]
-    H -->|"Pencere AÇILMAZ"| PDF["300 DPI Vektörel<br/>Kesim Föyü PDF<br/>(Model Reports klasörü)"]
-    PDF --> VIEW["Otomatik PDF Açılır"]
+    T["Tekla Structures<br/>(19.0 – 2026.0)"] -->|"-- Kesim_Listesi.tmetraj.rpt<br/>or FerroCore_Kesim Macro"| H["FerroCore.exe<br/>(Headless Mode)"]
+    H -->|"No GUI Window"| PDF["300 DPI Vector<br/>Cutting Sheet PDF<br/>(Model Reports folder)"]
+    PDF --> VIEW["Opens PDF Automatically"]
 
-    T -->|"-- Teklif_Listesi.tmetraj.rpt<br/>veya Canlı Open API"| GUI["FerroCore Stüdyo<br/>(Metraj, Stok, Plaka, Cıvata, Maliyet)"]
-    GUI --> XLS["5 Sayfalı Formüllü<br/>Excel Teklif Listesi (.xlsx)"]
-    GUI --> PDF2["2D Kesim Föyü PDF"]
+    T -->|"-- Teklif_Listesi.tmetraj.rpt<br/>or Live Open API"| GUI["FerroCore Studio<br/>(Estimation, Stock, Plates, Bolts, Cost)"]
+    GUI --> XLS["5-Sheet Formula-Driven<br/>Excel Estimation (.xlsx)"]
+    GUI --> PDF2["2D Cutting Sheet PDF"]
 ```
 
 ---
 
-## Temel Özellikler
+## Key Features
 
-| Modül | Özellikler |
+| Module | Capabilities |
 | :--- | :--- |
-| **Direkt Kesim Föyü PDF** | Tekla'dan `-- Kesim_Listesi` tetiklendiğinde uygulama açılmaz; doğrudan modelin `Reports` klasörüne **300 DPI mürekkep tasarruflu A4 vektörel PDF** üretilir ve anında açılır. |
-| **2D CAD Kesim Çizimleri** | Sadece açılı kesilen parçalar için 1:1 eş ölçekli kesit (`KESİT A-A`), Tekla tarzı `┌────►` kesit işareti, kırmızı tebeşir geri çekme ölçüsü (`Δ` mm), `TAM BOY` (mavi) ve `ADET` (yeşil) kodlaması. |
-| **90° Çevirmeli (Çift Eksenli) Kesimler** | Hem `YAN (Z)` hem `ÜST (Y)` ekseninde açılı kesimi olan parçalar için tek kartta **`1. KESİM — YAN GÖRÜNÜŞ (KESİT A-A)`** + **`2. KESİM (90° ÇEVİR) — ÜST GÖRÜNÜŞ (KESİT B-B)`**. |
-| **Çelik Metraj & Stok Düşümü** | Net proje ağırlığı ve ticari boya (6m / 12m / özel) yuvarlanmış brüt sipariş ağırlığı; eldeki stok düşümü; `PL`, `BL`, `BLL` plaka toplama ve ekstra fire desteği. |
-| **Gijon & Modellenmiş Somun** | `D16`/`D20` gijonlar proje kg'ına dahil, hem kesim parça adedi hem 1 m yuvarlanmış sipariş boyu; `Nut_m*` profilleri proje kg'ına dahil ve bağlantı elemanları tablosunda birleşik gösterim. |
-| **Çoklu Tekla Open API** | Aynı anda açık birden fazla Tekla sürümü (`19.0`, `2023.0`, `2025.0`, `2026.0`) ve oturum arasında proje seçimi; yan yana 2 binadan yalnızca **Seçili Elemanları** çekme. |
-| **EN/ISO & Türk Profil Kataloğu** | `IPE`, `HEA`, `HEB`, `HEM`, `INP`, `UPN`, `UPE`, `RHS`/`SHS`/`P120*60*2`/`[]120*60*2` kutu profiller, `CHS`/`D114.3*4` borular, `L` köşebentler, `CC`/`Z` aşıklar. |
-| **Sürüm Kontrollü SQLite DB** | `%LOCALAPPDATA%\FerroCore\ferrocore.db` üzerinde kalıcı kurallar, tema, çıktı geçmişi, son projeler ve geleceğe dönük depo & özel profil tabloları. |
+| **Direct Headless Cutting Sheet PDF** | Triggering `-- Kesim_Listesi` inside Tekla runs silently with no GUI window — generates a **300 DPI low-ink A4 vector PDF** directly in the model's `Reports` folder and opens it immediately. |
+| **2D CAD Cutting Drawings** | Generates 1:1 synchronized cross-sections (`KESİT A-A`) strictly for angled parts, Tekla-style `┌────►` section marks, crimson chalk-marking setback dimensions (`Δ` mm), cobalt `TAM BOY` (full length), and forest-green `ADET` (quantity) pills. |
+| **90° Dual-Axis Compound Cuts** | Parts with angled cuts in both `SIDE (Z)` and `TOP (Y)` planes automatically receive a unified two-view card: **`1. KESİM — YAN GÖRÜNÜŞ (KESİT A-A)`** + **`2. KESİM (90° ÇEVİR) — ÜST GÖRÜNÜŞ (KESİT B-B)`**. |
+| **Steel Estimation & Stock Deduction** | Separates project net weight from gross order weight rounded to commercial bar lengths (6m / 12m / custom), supports live warehouse stock deduction, aggregates `PL`/`BL`/`BLL` plates, and applies configurable waste allowances. |
+| **Anchor Rods (Gijon) & Modeled Nuts** | Includes `D16`/`D20` threaded rods in total project weight with both piece-cut breakdown and 1m rounded order lengths; includes `Nut_m*` modeled profiles in project weight and merges them cleanly into the fasteners table. |
+| **Multi-Version Tekla Open API** | Discovers multiple concurrent Tekla sessions (`19.0`, `2023.0`, `2025.0`, `2026.0`), allows project switching, and extracts either the full model or **Selected Objects Only** (ideal for multi-building models). |
+| **EN/ISO & Turkish Profile Catalog** | Built-in geometry catalog for `IPE`, `HEA`, `HEB`, `HEM`, `INP`, `UPN`, `UPE`, `RHS`/`SHS`/`P120*60*2`/`[]120*60*2` hollow sections, `CHS`/`D114.3*4` pipes, `L` angles, and `CC`/`Z` purlins. |
+| **Versioned SQLite Database** | Stores persistent rules, UI theme, export history, recent projects, and future-ready warehouse & custom profile tables in `%LOCALAPPDATA%\FerroCore\ferrocore.db`. |
 
 ---
 
-## Arayüz ve 2D CAD Kesim Föyü Önizlemeleri
+## UI & 2D CAD Cutting Sheet Previews
 
-### FerroCore Stüdyo — Profil Metraj, Stok Düşümü ve Sipariş Ekranı
-![FerroCore Stüdyo Arayüzü](docs/images/studio-ui-preview.png)
+### FerroCore Studio — Steel Estimation, Stock Deduction & Commercial Order Workspace
+![FerroCore Studio UI](docs/images/studio-ui-preview.png)
 
-### Tek Eksenli Açılı Kesim Kartı (`RHS100*100*5` — ÜST GÖRÜNÜŞ & KESİT A-A)
-![Tek Eksenli 2D CAD Kesim Kartı](docs/images/cutting-card-single.png)
+### Single-Axis Angled Cutting Card (`RHS100*100*5` — TOP VIEW & SECTION A-A)
+![Single-Axis 2D CAD Cutting Card](docs/images/cutting-card-single.png)
 
-### 90° Çevirmeli Çift Eksenli Kesim Kartı (`UPN160` — YAN + ÜST GÖRÜNÜŞ & KESİT A-A / B-B)
-![Çift Eksenli 90 Derece Çevirmeli 2D CAD Kesim Kartı](docs/images/cutting-card-compound.png)
+### 90° Rotated Dual-Axis Compound Cutting Card (`UPN160` — SIDE + TOP VIEW & SECTIONS A-A / B-B)
+![Dual-Axis 90-Degree Compound 2D CAD Cutting Card](docs/images/cutting-card-compound.png)
 
 ---
 
-## Tekla 3D Kesim Açısı Doğrulaması
+## Tekla 3D Cut-Angle Verification
 
-Tüm kesim yönleri ve asimetrik profil kiralitesi canlı **Tekla 2025 & 2026 3D solid köşe koordinatları** üzerinde doğrulanmıştır (detaylı ispat: [docs/TEKLA_ANGLES_SPEC.md](docs/TEKLA_ANGLES_SPEC.md)):
+All cut directions and asymmetric profile chiralities are verified against live **Tekla 2025 & 2026 3D solid vertex coordinates** (full derivation: [docs/TEKLA_ANGLES_SPEC.md](docs/TEKLA_ANGLES_SPEC.md)):
 
-| Tekla Niteliği | Görünüş | Kesilen Kesit Boyutu | Üst / Alt Kenar Yönü (Sağ-El `X × Y = Z`) | Geri Çekme (`Δ`) |
+| Tekla Attribute | View | Cut Section Dimension | Top / Bottom Edge Orientation (Right-Hand `X × Y = Z`) | Setback (`Δ`) |
 | :--- | :--- | :--- | :--- | :--- |
-| `END1/2_ANGLE_Z` | **YAN GÖRÜNÜŞ (Gövde)** | `H` (Yükseklik) | `+Y (ÜST)` yukarı, `-Y (ALT)` aşağı | `Δ = H · tan(\|α\|)` |
-| `END1/2_ANGLE_Y` | **ÜST GÖRÜNÜŞ (Başlık)** | `B` (Genişlik) | `-Z (SIRT)` yukarı, `+Z (AĞIZ)` aşağı | `Δ = B · tan(\|α\|)` |
+| `END1/2_ANGLE_Z` | **SIDE VIEW (Web)** | `H` (Height) | `+Y (TOP)` up, `-Y (BOTTOM)` down | `Δ = H · tan(\|α\|)` |
+| `END1/2_ANGLE_Y` | **TOP VIEW (Flange)** | `B` (Width) | `-Z (BACK)` up, `+Z (OPEN)` down | `Δ = B · tan(\|α\|)` |
 
 ---
 
-## Dokümantasyon
-- [**Kullanıcı Kılavuzu (USER_GUIDE.md)**](docs/USER_GUIDE.md) — Kurulum, Tekla kullanımı, stok düşümü ve atölye kesim föyü okuma rehberi.
-- [**Mimari & Veritabanı (ARCHITECTURE.md)**](docs/ARCHITECTURE.md) — Paket yapısı, `.tmetraj` protokolü, SQLite şeması ve yeni modül ekleme.
-- [**Tekla 3D Açı & Kiralite Spesifikasyonu (TEKLA_ANGLES_SPEC.md)**](docs/TEKLA_ANGLES_SPEC.md) — Atölye güvenliği için açı ekseni ve işaret kuralları.
-- [**Sürüm & Yayın Süreci (RELEASE_PROCESS.md)**](docs/RELEASE_PROCESS.md) — Yeni sürüm derleme ve GitHub Release adımları.
-- [**Değişiklik Geçmişi (CHANGELOG.md)**](CHANGELOG.md) | [**Üçüncü Parti Lisanslar**](THIRD_PARTY_LICENSES.md) | [**Güvenlik**](SECURITY.md) | [**Katkı Rehberi**](CONTRIBUTING.md)
+## Documentation
+- [**User Guide (USER_GUIDE.md)**](docs/USER_GUIDE.md) — Installation, Tekla workflow, stock deduction, and shop-floor cutting sheet reading guide.
+- [**Architecture & Database (ARCHITECTURE.md)**](docs/ARCHITECTURE.md) — Package layout, `.tmetraj` protocol, SQLite schema, and extensibility.
+- [**Tekla 3D Angle & Chirality Spec (TEKLA_ANGLES_SPEC.md)**](docs/TEKLA_ANGLES_SPEC.md) — Shop-safety sign conventions and projection proofs.
+- [**Release Process (RELEASE_PROCESS.md)**](docs/RELEASE_PROCESS.md) — Automated tag-based CI/CD release pipeline and local build instructions.
+- [**Changelog**](docs/CHANGELOG.md) | [**Third-Party Licenses**](docs/THIRD_PARTY_LICENSES.md) | [**Security Policy**](.github/SECURITY.md) | [**Contributing Guide**](.github/CONTRIBUTING.md)
 
 ---
 
-## Geliştirici Kurulumu & Derleme
+## Developer Setup & Build
 
 ```powershell
 git clone https://github.com/ADLMedia/FerroCore.git
 cd FerroCore
 pip install -r requirements-dev.txt
 
-# Birim, veritabanı, headless PDF ve arayüz testleri
+# Run unit, SQLite DB, headless PDF, and UI tests
 $env:QT_QPA_PLATFORM = "offscreen"
 $env:QT_QPA_FONTDIR = "C:\Windows\Fonts"
 python -m unittest discover -s tests -v
 
-# Kaynaktan çalıştırma
+# Launch from source
 python run.py
 
-# Tek komutla bağımsız FerroCore.exe + FerroCore_Setup_v1.0.0.exe üretimi
+# Build standalone FerroCore.exe + FerroCore_Setup_vX.Y.Z.exe + SHA256SUMS.txt
 .\installer\build_release.ps1
 ```
 
-## Lisans
-Bu proje **MIT Lisansı** altında lisanslanmıştır — detaylar için [LICENSE](LICENSE) ve [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) dosyalarına bakınız.
+## License
+This project is licensed under the **MIT License** — see [LICENSE](LICENSE) and [docs/THIRD_PARTY_LICENSES.md](docs/THIRD_PARTY_LICENSES.md) for details.
 
 ---
 
-## ADLMedia Tekla Araçları
-- [**TeklaDowngrader**](https://github.com/ADLMedia/TeklaDowngrader) — Yeni sürüm Tekla Structures modellerini (2016–2026+) Tekla Structures 19.0 biçimine dönüştüren Windows masaüstü uygulaması.
-- [**Lyta**](https://github.com/ADLMedia/Lyta) — Tekla NC dosyalarını ProNest ve DXF tabanlı nesting yazılımları için dönüştüren araç.
+## ADLMedia Tekla Tools
+- [**TeklaDowngrader**](https://github.com/ADLMedia/TeklaDowngrader) — Windows desktop tool that converts newer Tekla Structures models (2016–2026+) to Tekla Structures 19.0 format.
+- [**Lyta**](https://github.com/ADLMedia/Lyta) — Converts Tekla NC files for ProNest or DXF-based nesting software.

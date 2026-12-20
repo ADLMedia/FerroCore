@@ -8,7 +8,7 @@ Update the version string consistently in:
 - `pyproject.toml` (`version`)
 - `installer/FerroCoreSetup.cs` (`AppVersion`)
 - `installer/ferrocore.iss` (`MyAppVersion` fallback)
-- `CHANGELOG.md` (move `[Unreleased]` items under `[X.Y.Z] - YYYY-MM-DD`)
+- `docs/CHANGELOG.md` (move `[Unreleased]` items under `[X.Y.Z] - YYYY-MM-DD`)
 
 ## 2. Automated CI/CD Release (Recommended)
 Pushing a `vX.Y.Z` tag triggers [`.github/workflows/release.yml`](../.github/workflows/release.yml) on `windows-latest`:

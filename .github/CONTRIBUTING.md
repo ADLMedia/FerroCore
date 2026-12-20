@@ -27,13 +27,13 @@ Contributions, bug reports, and steel-detailing improvement ideas are welcome!
 Keep domain logic decoupled from the Qt GUI so headless modes and unit tests stay fast and reliable:
 - `src/ferrocore/core/` — Pure Python data models, `.tmetraj` parser, estimation & cutting calculator, EN/ISO profile catalog (NO Qt imports).
 - `src/ferrocore/data/` — Versioned SQLite database (`database.py`) and stock repository abstractions.
-- `src/ferrocore/cad/` — 2D vector cross-section and bevel drawing engine (`QPainter`). **Before touching cut-angle signs or views, read [docs/TEKLA_ANGLES_SPEC.md](docs/TEKLA_ANGLES_SPEC.md)!**
+- `src/ferrocore/cad/` — 2D vector cross-section and bevel drawing engine (`QPainter`). **Before touching cut-angle signs or views, read [docs/TEKLA_ANGLES_SPEC.md](../docs/TEKLA_ANGLES_SPEC.md)!**
 - `src/ferrocore/exporters/` — Pure-Python OOXML Excel exporter and 300 DPI PDF Kesim Föyü exporter.
 - `src/ferrocore/tekla/` — Multi-version Tekla Open API bridge service & template/macro integrator.
 - `src/ferrocore/ui/` — PySide6 desktop studio UI.
 
 ## Pull Request Checklist
 - [ ] All unit & headless UI tests pass (`python -m unittest discover -s tests -v`).
-- [ ] Any change to cut-angle drawing is verified against [docs/TEKLA_ANGLES_SPEC.md](docs/TEKLA_ANGLES_SPEC.md) and visually inspected in exported PDFs.
+- [ ] Any change to cut-angle drawing is verified against [docs/TEKLA_ANGLES_SPEC.md](../docs/TEKLA_ANGLES_SPEC.md) and visually inspected in exported PDFs.
 - [ ] Any SQLite schema change increments `SCHEMA_VERSION` and adds an idempotent migration in `FerroCoreDatabase._apply_migrations()`.
-- [ ] `CHANGELOG.md` updated under `[Unreleased]`.
+- [ ] `docs/CHANGELOG.md` updated under `[Unreleased]`.

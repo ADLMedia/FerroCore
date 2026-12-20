@@ -29,7 +29,7 @@ dependencies = [
 Homepage = "https://github.com/ADLMedia/FerroCore"
 Repository = "https://github.com/ADLMedia/FerroCore"
 Issues = "https://github.com/ADLMedia/FerroCore/issues"
-Changelog = "https://github.com/ADLMedia/FerroCore/blob/main/CHANGELOG.md"
+Changelog = "https://github.com/ADLMedia/FerroCore/blob/main/docs/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = [
