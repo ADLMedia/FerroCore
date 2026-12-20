@@ -7,6 +7,7 @@ from pathlib import Path
 from ferrocore.core.calculator import classify_part
 from ferrocore.core.models import (
     CalculationResult,
+    CompanyProfile,
     CuttingListResult,
     CuttingListRow,
     CuttingProfileGroup,
@@ -35,6 +36,8 @@ def export_estimation_to_xlsx(
     result: CalculationResult,
     rules: RuleSettings,
     out_path: str | Path,
+    *,
+    company: CompanyProfile | None = None,
 ) -> Path:
     """Export 5 executive, print-ready A4 sheets with Kalite LAST & Ticari Boy second-to-last."""
     wb = WorkbookWriter()
@@ -44,7 +47,7 @@ def export_estimation_to_xlsx(
     ws_cost = wb.add_sheet("Boya_ve_Maliyet")
     ws_raw = wb.add_sheet("Ham_Parca_Listesi")
 
-    plate_tot_row = _build_plate_sheet(ws_plate, dataset, result, rules)
+    plate_tot_row = _build_plate_sheet(ws_plate, dataset, result, rules, company=company)
     fast_tot_row = _build_fastener_sheet(ws_fast, dataset, result, rules)
     cost_tot_row = _build_cost_paint_sheet(ws_cost, dataset, result, rules)
     _build_main_sheet(
@@ -54,6 +57,7 @@ def export_estimation_to_xlsx(
         plate_tot_row=plate_tot_row,
         fast_tot_row=fast_tot_row,
         cost_tot_row=cost_tot_row,
+        company=company,
     )
     _build_raw_sheet(ws_raw, result, rules)
 
@@ -65,10 +69,13 @@ def _build_plate_sheet(
     dataset: TeklaDataset,
     result: CalculationResult,
     rules: RuleSettings,
+    *,
+    company: CompanyProfile | None = None,
 ) -> int:
     """Columns A..I with Kalite LAST (Col I)."""
     ws.landscape = True
-    ws.set_cell(1, 1, "PLAKA KALINLIK VE KALİTE DETAY TABLOSU", style="banner")
+    comp_prefix = f"{company.company_name.strip()}  —  " if (company and company.company_name.strip()) else ""
+    ws.set_cell(1, 1, f"{comp_prefix}PLAKA KALINLIK VE KALİTE DETAY TABLOSU", style="banner")
     ws.merge_cells(1, 1, 1, 9)
     ws.fill_range_style(1, 1, 1, 9, "banner")
     ws.set_row_height(1, 30)
@@ -528,13 +535,17 @@ def _build_main_sheet(
     plate_tot_row: int,
     fast_tot_row: int,
     cost_tot_row: int,
+    company: CompanyProfile | None = None,
 ) -> None:
     """Executive A4-fit 10-column (A..J) proposal summary with Ticari Boy col I & Kalite col J."""
     ws.landscape = True
     meta = dataset.metadata
+    comp = company or CompanyProfile()
+    comp_name = comp.company_name.strip()
 
     # Row 1: Deep Navy Title Banner
-    ws.set_cell(1, 1, "TEKLİF LİSTESİ VE METRAJ ÖZETİ", style="banner")
+    banner_txt = f"{comp_name}  —  TEKLİF LİSTESİ VE METRAJ ÖZETİ" if comp_name else "TEKLİF LİSTESİ VE METRAJ ÖZETİ"
+    ws.set_cell(1, 1, banner_txt, style="banner")
     ws.merge_cells(1, 1, 1, 10)
     ws.fill_range_style(1, 1, 1, 10, "banner")
     ws.set_row_height(1, 32)
@@ -556,7 +567,14 @@ def _build_main_sheet(
     ws.merge_cells(2, 8, 2, 10)
     ws.fill_range_style(2, 8, 2, 10, "info_val")
 
-    ws.set_row_height(3, 10)
+    # Row 3: Company Contact Strip (if configured) or compact spacer
+    if comp.contact_line:
+        ws.set_row_height(3, 20)
+        ws.set_cell(3, 1, comp.contact_line, style="txt_muted")
+        ws.merge_cells(3, 1, 3, 10)
+        ws.fill_range_style(3, 1, 3, 10, "txt_muted")
+    else:
+        ws.set_row_height(3, 10)
 
     # Rows 4-5: 4 Executive KPI Cards spanning A..J
     ws.set_row_height(4, 20)
@@ -870,6 +888,37 @@ def _build_main_sheet(
                 cp.material or _DASH,
                 is_sub=True,
             )
+
+    if comp.has_any_info:
+        rr += 1
+        ws.set_row_height(rr, 22)
+        ws.set_cell(rr, 1, "ŞİRKET & YETKİLİ BİLGİLERİ", style="section_hdr")
+        ws.merge_cells(rr, 1, rr, 10)
+        ws.fill_range_style(rr, 1, rr, 10, "section_hdr")
+        rr += 1
+
+        ws.set_row_height(rr, 22)
+        ws.set_cell(rr, 1, "Firma", style="info_lbl")
+        ws.set_cell(rr, 2, comp_name or _DASH, style="info_val")
+        ws.merge_cells(rr, 2, rr, 5)
+        ws.fill_range_style(rr, 2, rr, 5, "info_val")
+
+        ws.set_cell(rr, 6, "Yetkili", style="info_lbl")
+        sig_txt = " — ".join(
+            p for p in (comp.signatory_name.strip(), comp.signatory_title.strip()) if p
+        ) or _DASH
+        ws.set_cell(rr, 7, sig_txt, style="info_val")
+        ws.merge_cells(rr, 7, rr, 10)
+        ws.fill_range_style(rr, 7, rr, 10, "info_val")
+        rr += 1
+
+        if comp.contact_line:
+            ws.set_row_height(rr, 20)
+            ws.set_cell(rr, 1, "İletişim", style="info_lbl")
+            ws.set_cell(rr, 2, comp.contact_line, style="info_val")
+            ws.merge_cells(rr, 2, rr, 10)
+            ws.fill_range_style(rr, 2, rr, 10, "info_val")
+            rr += 1
 
     widths = [24, 13, 15, 11, 13, 12, 15, 16, 13, 13]
     for c_i, w in enumerate(widths, start=1):

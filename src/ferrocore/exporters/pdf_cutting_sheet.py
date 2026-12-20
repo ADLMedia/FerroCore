@@ -21,7 +21,7 @@ from PySide6.QtWidgets import QApplication
 
 from ferrocore.core.calculator import _natural_pos_key
 from ferrocore.cad.cutting_drawing import compute_bevel_dims, draw_cutting_pair
-from ferrocore.core.models import CuttingListResult, CuttingListRow, TeklaDataset
+from ferrocore.core.models import CompanyProfile, CuttingListResult, CuttingListRow, TeklaDataset
 from ferrocore.core.profile_catalog import resolve_profile_geometry
 
 _FONTS_LOADED = False
@@ -93,6 +93,8 @@ def export_cutting_sheet_to_pdf(
     dataset: TeklaDataset,
     cut_result: CuttingListResult,
     out_path: str | Path,
+    *,
+    company: CompanyProfile | None = None,
 ) -> Path:
     """Export minimal-ink printer-friendly A4 PDF:
     - Page 1+: ONE unified Cutting List table (Düz + Açılı together, bold larger black subtotals, NO Kalite)
@@ -122,7 +124,7 @@ def export_cutting_sheet_to_pdf(
         QPageLayout.Unit.Millimeter,
     )
     writer.setPageLayout(layout)
-    writer.setTitle("Kesim Föyü - FerroCore")
+    writer.setTitle("Kesim Listesi - FerroCore")
 
     page_w = mm(210.0)
     page_h = mm(297.0)
@@ -135,6 +137,7 @@ def export_cutting_sheet_to_pdf(
     proj_lbl = meta.title2 or meta.project_name or "Tekla Projesi"
     stage_lbl = meta.title1 or meta.scope or "-"
     date_lbl = meta.report_date or "-"
+    company_name_only = (company.company_name.strip() if company else "")
 
     # Single unified table entries (Düz + Açılı together in profile groups!)
     visible_rows: list[CuttingListRow] = []
@@ -200,16 +203,21 @@ def export_cutting_sheet_to_pdf(
     painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
     painter.setRenderHint(QPainter.RenderHint.TextAntialiasing, True)
 
-    def draw_page_header(page_num: int, subtitle: str) -> float:
+    def draw_page_header(page_num: int, subtitle: str = "") -> float:
         y = margin_top
-        f_title = QFont("Segoe UI", 12.5)
+        f_title = QFont("Segoe UI", 12.2)
         f_title.setBold(True)
         painter.setFont(f_title)
         painter.setPen(QPen(col_black))
+        hdr_title = (
+            f"{company_name_only} — KESİM LİSTESİ"
+            if company_name_only
+            else "KESİM LİSTESİ"
+        )
         painter.drawText(
-            QRectF(margin_x, y, content_w * 0.70, mm(7.0)),
+            QRectF(margin_x, y, content_w * 0.72, mm(7.0)),
             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-            f"KESİM FÖYÜ  —  {subtitle}",
+            hdr_title,
         )
 
         f_pg = QFont("Segoe UI", 8.5)

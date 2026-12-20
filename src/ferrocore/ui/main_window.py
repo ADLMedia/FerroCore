@@ -5,10 +5,11 @@ from __future__ import annotations
 from datetime import datetime
 import os
 from pathlib import Path
+import shutil
 from typing import Optional
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QBrush, QColor, QFont, QIcon, QPalette
+from PySide6.QtGui import QBrush, QColor, QFont, QIcon, QPalette, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QApplication,
@@ -29,6 +30,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QRadioButton,
+    QScrollArea,
     QSizePolicy,
     QStackedWidget,
     QStatusBar,
@@ -41,16 +43,20 @@ from PySide6.QtWidgets import (
 from ferrocore.core.calculator import (
     calculate_cutting_list,
     calculate_estimation,
+    calculate_panel_list,
     classify_part,
+    extract_panel_profiles,
     format_cut_angle_label,
     is_angled_cut,
 )
 from ferrocore.cad.cutting_drawing import CuttingPreviewWidget
 from ferrocore.exporters.excel_exporter import export_estimation_to_xlsx
 from ferrocore.exporters.pdf_cutting_sheet import export_cutting_sheet_to_pdf
+from ferrocore.exporters.pdf_panel_list import export_panel_list_to_pdf
 from ferrocore.core.profile_catalog import resolve_profile_geometry
 from ferrocore.core.models import (
     CalculationResult,
+    CompanyProfile,
     CuttingListResult,
     CuttingListRow,
     FilterCriteria,
@@ -66,7 +72,8 @@ from ferrocore.core.parser import create_sample_dataset, parse_tmetraj
 from ferrocore.data.stock_repository import BaseStockRepository, create_stock_repository
 from ferrocore import APP_NAME, __version__
 from ferrocore.data.database import FerroCoreDatabase
-from ferrocore.paths import get_resource_path
+from ferrocore.paths import get_branding_dir, get_resource_path
+from ferrocore.ui.panel_dialog import PanelRenameDialog
 from ferrocore.tekla.integrator import install_tekla_integration
 from ferrocore.tekla.api_service import (
     TeklaProcessWindow,
@@ -672,6 +679,7 @@ class MainWindow(QMainWindow):
         self.db: FerroCoreDatabase = db if db is not None else FerroCoreDatabase()
         self.is_dark_mode: bool = bool(self.db.get_setting("dark_mode", False))
         self.rules = self.db.load_rules()
+        self.company_profile: CompanyProfile = self.db.load_company_profile()
         self.stock_repo: BaseStockRepository = create_stock_repository(persistent=False)
         self.filters = FilterCriteria()
         self.dataset: TeklaDataset = create_sample_dataset()
@@ -858,6 +866,11 @@ class MainWindow(QMainWindow):
         lay.addLayout(nav_box)
 
         lay.addStretch(1)
+
+        btn_panel_pdf = QPushButton("Panel Listesi PDF")
+        btn_panel_pdf.setObjectName("sideActionBtn")
+        btn_panel_pdf.clicked.connect(self._on_export_panel_pdf)
+        lay.addWidget(btn_panel_pdf)
 
         btn_cut_pdf = QPushButton("Kesim Föyü PDF")
         btn_cut_pdf.setObjectName("cutExportCta")
@@ -1789,20 +1802,129 @@ class MainWindow(QMainWindow):
         return page
 
     # =========================================================================
-    # Page 7: Ayarlar
+    # Page 7: Ayarlar (Şirket Bilgileri + Mühendislik Kuralları)
     # =========================================================================
 
     def _build_page_settings(self) -> QWidget:
         page = QWidget()
-        lay = QVBoxLayout(page)
-        lay.setContentsMargins(0, 0, 0, 0)
+        outer = QVBoxLayout(page)
+        outer.setContentsMargins(0, 0, 0, 0)
 
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        inner = QWidget()
+        lay = QVBoxLayout(inner)
+        lay.setContentsMargins(0, 0, 8, 12)
+        lay.setSpacing(16)
+
+        # --- Card 1: Şirket Bilgileri, Logo & İmza ---
+        comp_card = QFrame()
+        comp_card.setObjectName("panelCard")
+        comp_card.setMaximumWidth(780)
+        cform = QFormLayout(comp_card)
+        cform.setContentsMargins(22, 18, 22, 18)
+        cform.setSpacing(10)
+
+        lbl_comp_hdr = QLabel("Şirket Bilgileri, Logo & İmza")
+        lbl_comp_hdr.setObjectName("sectionTitle")
+        cform.addRow(lbl_comp_hdr)
+
+        lbl_comp_sub = QLabel(
+            "Teklif Listesi (Excel) ve Panel Listesi (PDF) tüm şirket bilgilerini kullanır; "
+            "Kesim Föyü (PDF) başlığında yalnızca Şirket Adı gösterilir."
+        )
+        lbl_comp_sub.setObjectName("mutedLabel")
+        lbl_comp_sub.setWordWrap(True)
+        cform.addRow(lbl_comp_sub)
+
+        cp = self.company_profile
+        self.ed_comp_name = QLineEdit(cp.company_name)
+        self.ed_comp_name.setPlaceholderText("Örn: ADL Çelik Yapı Mühendislik A.Ş.")
+        self.ed_comp_addr = QLineEdit(cp.address)
+        self.ed_comp_addr.setPlaceholderText("Adres")
+        self.ed_comp_phone = QLineEdit(cp.phone)
+        self.ed_comp_phone.setPlaceholderText("+90 (212) 000 00 00")
+        self.ed_comp_email = QLineEdit(cp.email)
+        self.ed_comp_email.setPlaceholderText("info@firma.com")
+        self.ed_comp_web = QLineEdit(cp.website)
+        self.ed_comp_web.setPlaceholderText("www.firma.com")
+        self.ed_comp_tax = QLineEdit(cp.tax_info)
+        self.ed_comp_tax.setPlaceholderText("Vergi Dairesi / Vergi No (isteğe bağlı)")
+        self.ed_sig_name = QLineEdit(cp.signatory_name)
+        self.ed_sig_name.setPlaceholderText("Yetkili Adı Soyadı")
+        self.ed_sig_title = QLineEdit(cp.signatory_title)
+        self.ed_sig_title.setPlaceholderText("Ünvan (Örn: Proje Müdürü / İnş. Müh.)")
+
+        cform.addRow("Şirket Adı:", self.ed_comp_name)
+        cform.addRow("Adres:", self.ed_comp_addr)
+        cform.addRow("Telefon:", self.ed_comp_phone)
+        cform.addRow("E-posta:", self.ed_comp_email)
+        cform.addRow("Web Sitesi:", self.ed_comp_web)
+        cform.addRow("Vergi Bilgisi:", self.ed_comp_tax)
+        cform.addRow("Yetkili Adı:", self.ed_sig_name)
+        cform.addRow("Yetkili Ünvanı:", self.ed_sig_title)
+
+        # Logo picker row
+        self._pending_logo_path: str = cp.logo_path
+        logo_row = QHBoxLayout()
+        logo_row.setSpacing(8)
+        self.lbl_logo_preview = QLabel("Logo seçilmedi")
+        self.lbl_logo_preview.setFixedSize(140, 44)
+        self.lbl_logo_preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.lbl_logo_preview.setObjectName("breakdownBox")
+        btn_pick_logo = QPushButton("Logo Seç...")
+        btn_pick_logo.clicked.connect(lambda: self._on_pick_branding_image("logo"))
+        btn_clr_logo = QPushButton("Temizle")
+        btn_clr_logo.clicked.connect(lambda: self._on_clear_branding_image("logo"))
+        logo_row.addWidget(self.lbl_logo_preview)
+        logo_row.addWidget(btn_pick_logo)
+        logo_row.addWidget(btn_clr_logo)
+        logo_row.addStretch(1)
+        cform.addRow("Şirket Logosu:", logo_row)
+
+        # Signature picker row
+        self._pending_sig_path: str = cp.signature_path
+        sig_row = QHBoxLayout()
+        sig_row.setSpacing(8)
+        self.lbl_sig_preview = QLabel("İmza seçilmedi")
+        self.lbl_sig_preview.setFixedSize(140, 44)
+        self.lbl_sig_preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.lbl_sig_preview.setObjectName("breakdownBox")
+        btn_pick_sig = QPushButton("İmza / Kaşe Seç...")
+        btn_pick_sig.clicked.connect(lambda: self._on_pick_branding_image("signature"))
+        btn_clr_sig = QPushButton("Temizle")
+        btn_clr_sig.clicked.connect(lambda: self._on_clear_branding_image("signature"))
+        sig_row.addWidget(self.lbl_sig_preview)
+        sig_row.addWidget(btn_pick_sig)
+        sig_row.addWidget(btn_clr_sig)
+        sig_row.addStretch(1)
+        cform.addRow("İmza / Kaşe Görseli:", sig_row)
+
+        self._refresh_branding_previews()
+
+        comp_btn_row = QHBoxLayout()
+        btn_save_comp = QPushButton("Şirket Bilgilerini Kaydet")
+        btn_save_comp.setObjectName("primaryBtn")
+        btn_save_comp.setFixedWidth(195)
+        btn_save_comp.clicked.connect(self._on_save_company_profile)
+        comp_btn_row.addWidget(btn_save_comp)
+        comp_btn_row.addStretch(1)
+        cform.addRow("", comp_btn_row)
+
+        lay.addWidget(comp_card)
+
+        # --- Card 2: Mühendislik & Metraj Kuralları ---
         card = QFrame()
         card.setObjectName("panelCard")
-        card.setMaximumWidth(720)
+        card.setMaximumWidth(780)
         form = QFormLayout(card)
-        form.setContentsMargins(22, 20, 22, 20)
+        form.setContentsMargins(22, 18, 22, 18)
         form.setSpacing(12)
+
+        lbl_rule_hdr = QLabel("Mühendislik & Metraj Kuralları")
+        lbl_rule_hdr.setObjectName("sectionTitle")
+        form.addRow(lbl_rule_hdr)
 
         self.ed_12m = QLineEdit(", ".join(self.rules.commercial_12m_prefixes))
         self.spn_other_bar = QDoubleSpinBox()
@@ -1849,6 +1971,8 @@ class MainWindow(QMainWindow):
 
         lay.addWidget(card)
         lay.addStretch(1)
+        scroll.setWidget(inner)
+        outer.addWidget(scroll)
         return page
 
     # =========================================================================
@@ -3120,6 +3244,79 @@ class MainWindow(QMainWindow):
             self._updating_ui = False
         self.recalculate_and_refresh()
 
+    def _refresh_branding_previews(self) -> None:
+        for lbl, path_str, empty_txt in (
+            (self.lbl_logo_preview, self._pending_logo_path, "Logo seçilmedi"),
+            (self.lbl_sig_preview, self._pending_sig_path, "İmza seçilmedi"),
+        ):
+            p = Path(path_str) if path_str else None
+            if p and p.exists() and p.is_file():
+                pm = QPixmap(str(p))
+                if not pm.isNull():
+                    lbl.setPixmap(
+                        pm.scaled(
+                            132,
+                            38,
+                            Qt.AspectRatioMode.KeepAspectRatio,
+                            Qt.TransformationMode.SmoothTransformation,
+                        )
+                    )
+                    lbl.setText("")
+                    continue
+            lbl.setPixmap(QPixmap())
+            lbl.setText(empty_txt)
+
+    def _on_pick_branding_image(self, kind: str) -> None:
+        title = "Şirket Logosu Seç" if kind == "logo" else "İmza / Kaşe Görseli Seç"
+        path_str, _ = QFileDialog.getOpenFileName(
+            self,
+            title,
+            str(Path.home()),
+            "Görsel Dosyaları (*.png *.jpg *.jpeg *.bmp);;Tüm Dosyalar (*.*)",
+        )
+        if not path_str:
+            return
+        src = Path(path_str)
+        ext = src.suffix.lower() if src.suffix else ".png"
+        dst = get_branding_dir() / f"{kind}{ext}"
+        try:
+            shutil.copy2(src, dst)
+            stored = str(dst)
+        except Exception:
+            stored = str(src)
+        if kind == "logo":
+            self._pending_logo_path = stored
+        else:
+            self._pending_sig_path = stored
+        self._refresh_branding_previews()
+
+    def _on_clear_branding_image(self, kind: str) -> None:
+        if kind == "logo":
+            self._pending_logo_path = ""
+        else:
+            self._pending_sig_path = ""
+        self._refresh_branding_previews()
+
+    def _on_save_company_profile(self) -> None:
+        self.company_profile = CompanyProfile(
+            company_name=self.ed_comp_name.text().strip(),
+            address=self.ed_comp_addr.text().strip(),
+            phone=self.ed_comp_phone.text().strip(),
+            email=self.ed_comp_email.text().strip(),
+            website=self.ed_comp_web.text().strip(),
+            tax_info=self.ed_comp_tax.text().strip(),
+            signatory_name=self.ed_sig_name.text().strip(),
+            signatory_title=self.ed_sig_title.text().strip(),
+            logo_path=self._pending_logo_path.strip(),
+            signature_path=self._pending_sig_path.strip(),
+        )
+        try:
+            self.db.save_company_profile(self.company_profile)
+        except Exception as exc:
+            QMessageBox.warning(self, "Kayıt Hatası", f"Şirket bilgileri kaydedilemedi:\n{exc}")
+            return
+        self.status_bar.showMessage("Şirket bilgileri, logo ve imza ayarları kaydedildi.", 5000)
+
     def _on_apply_settings(self) -> None:
         self.rules.commercial_12m_prefixes = [
             x.strip().upper() for x in self.ed_12m.text().split(",") if x.strip()
@@ -3232,7 +3429,13 @@ class MainWindow(QMainWindow):
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         out_path = self._default_export_dir() / f"{proj_slug}_Teklif_Listesi_{stamp}.xlsx"
         try:
-            export_estimation_to_xlsx(self.dataset, self.result, self.rules, out_path)
+            export_estimation_to_xlsx(
+                self.dataset,
+                self.result,
+                self.rules,
+                out_path,
+                company=self.company_profile,
+            )
             self.db.record_export(
                 "TEKLIF_EXCEL",
                 self.dataset.metadata.title2 or self.dataset.metadata.project_name,
@@ -3260,7 +3463,12 @@ class MainWindow(QMainWindow):
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         out_path = self._default_export_dir() / f"{proj_slug}_Kesim_Foyu_{stamp}.pdf"
         try:
-            export_cutting_sheet_to_pdf(self.dataset, self.cut_result, out_path)
+            export_cutting_sheet_to_pdf(
+                self.dataset,
+                self.cut_result,
+                out_path,
+                company=self.company_profile,
+            )
             self.db.record_export(
                 "KESIM_PDF_GUI",
                 self.dataset.metadata.title2 or self.dataset.metadata.project_name,
@@ -3272,4 +3480,51 @@ class MainWindow(QMainWindow):
             QMessageBox.critical(self, "Kesim Föyü PDF Hatası", f"PDF oluşturulamadı:\n{exc}")
             return
         self.status_bar.showMessage(f"Kesim Föyü PDF açılıyor: {out_path}", 8000)
+        self._open_file_os(out_path)
+
+    def _on_export_panel_pdf(self) -> None:
+        panels = extract_panel_profiles(self.dataset)
+        if not panels:
+            QMessageBox.information(
+                self,
+                "Panel Bulunamadı",
+                "Yüklü projede profili 'PNL' ile başlayan herhangi bir panel kaydı bulunamadı.",
+            )
+            return
+        proj_lbl = self.dataset.metadata.title2 or self.dataset.metadata.project_name
+        dlg = PanelRenameDialog(
+            panels,
+            self.db.load_panel_name_map(),
+            project_label=proj_lbl,
+            parent=self,
+        )
+        if dlg.exec() != QDialog.DialogCode.Accepted:
+            return
+        rename_map = dlg.get_rename_map()
+        try:
+            self.db.save_panel_name_map(rename_map)
+        except Exception:
+            pass
+        panel_res = calculate_panel_list(self.dataset, rename_map)
+        proj_slug = self._safe_slug(proj_lbl)
+        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        out_path = self._default_export_dir() / f"{proj_slug}_Panel_Listesi_{stamp}.pdf"
+        try:
+            export_panel_list_to_pdf(
+                self.dataset,
+                panel_res,
+                out_path,
+                company=self.company_profile,
+            )
+            self.db.record_export(
+                "PANEL_PDF_GUI",
+                proj_lbl,
+                out_path,
+                piece_count=panel_res.total_qty,
+                total_weight_kg=0.0,
+            )
+        except Exception as exc:
+            QMessageBox.critical(self, "Panel Listesi PDF Hatası", f"PDF oluşturulamadı:\n{exc}")
+            return
+        self.status_bar.showMessage(f"Panel Listesi PDF açılıyor: {out_path}", 8000)
         self._open_file_os(out_path)

@@ -17,6 +17,9 @@ from ferrocore.core.models import (
     GijonCutPieceRow,
     GijonSummaryRow,
     NutPartRow,
+    PanelLengthRow,
+    PanelListResult,
+    PanelTypeGroup,
     PlateDetailRow,
     PlateSummary,
     ProjectTotals,
@@ -836,4 +839,99 @@ def calculate_cutting_list(
         angled_qty=sum(r.qty for r in angled_rows),
         straight_qty=sum(r.qty for r in straight_rows),
         total_length_mm=sum(r.length_mm * r.qty for r in visible),
+    )
+
+
+def is_panel_part(part: RawPartRecord) -> bool:
+    """Return True if a PART record is a sandwich/cladding panel (profile starts with PNL)."""
+    return part.profile.strip().upper().startswith("PNL")
+
+
+def extract_panel_profiles(dataset: TeklaDataset) -> list[tuple[str, int, float]]:
+    """Extract unique PNL* profiles from a dataset as sorted (profile, total_qty, total_length_m)."""
+    agg: dict[str, list[float]] = {}
+    for p in dataset.parts:
+        if not is_panel_part(p):
+            continue
+        prof = p.profile.strip()
+        qty = max(1, int(p.qty))
+        len_m = max(0.0, float(p.length_mm)) * qty / 1000.0
+        entry = agg.setdefault(prof, [0.0, 0.0])
+        entry[0] += qty
+        entry[1] += len_m
+    return [
+        (prof, int(round(vals[0])), round(vals[1], 3))
+        for prof, vals in sorted(agg.items(), key=lambda kv: kv[0].upper())
+    ]
+
+
+def calculate_panel_list(
+    dataset: TeklaDataset,
+    rename_map: dict[str, str] | None = None,
+) -> PanelListResult:
+    """Group PNL* parts by user-renamed display name and rounded mm length with Yekün totals."""
+    rmap = {k.strip().upper(): v.strip() for k, v in (rename_map or {}).items() if k.strip() and v.strip()}
+
+    # display_name -> {"originals": set[str], "widths": list[float], "lengths": dict[int, [qty, area_m2]]}
+    grouped: dict[str, dict[str, object]] = {}
+    for p in dataset.parts:
+        if not is_panel_part(p):
+            continue
+        orig = p.profile.strip()
+        disp = rmap.get(orig.upper(), orig) or orig
+        qty = max(1, int(p.qty))
+        len_mm = int(round(max(0.0, float(p.length_mm))))
+        if len_mm <= 0:
+            continue
+        w_mm = max(0.0, float(p.width_mm))
+        area_m2 = (len_mm / 1000.0) * (w_mm / 1000.0) * qty if w_mm > 50.0 else 0.0
+
+        slot = grouped.setdefault(
+            disp,
+            {"originals": set(), "widths": [], "lengths": {}},
+        )
+        slot["originals"].add(orig)  # type: ignore[union-attr]
+        if w_mm > 50.0:
+            slot["widths"].append(w_mm)  # type: ignore[union-attr]
+        len_bucket: dict[int, list[float]] = slot["lengths"]  # type: ignore[assignment]
+        lb = len_bucket.setdefault(len_mm, [0.0, 0.0])
+        lb[0] += qty
+        lb[1] += area_m2
+
+    groups: list[PanelTypeGroup] = []
+    for disp in sorted(grouped.keys(), key=lambda s: s.upper()):
+        slot = grouped[disp]
+        len_bucket: dict[int, list[float]] = slot["lengths"]  # type: ignore[assignment]
+        widths: list[float] = slot["widths"]  # type: ignore[assignment]
+        rows: list[PanelLengthRow] = []
+        for l_mm in sorted(len_bucket.keys(), reverse=True):
+            q = int(round(len_bucket[l_mm][0]))
+            tot_m = (l_mm * q) / 1000.0
+            tot_a = len_bucket[l_mm][1]
+            rows.append(
+                PanelLengthRow(
+                    length_mm=float(l_mm),
+                    qty=q,
+                    total_length_m=tot_m,
+                    total_area_m2=tot_a,
+                )
+            )
+        avg_w = (sum(widths) / len(widths)) if widths else 0.0
+        groups.append(
+            PanelTypeGroup(
+                original_profiles=sorted(slot["originals"]),  # type: ignore[arg-type]
+                display_name=disp,
+                width_mm=avg_w,
+                rows=rows,
+                total_qty=sum(r.qty for r in rows),
+                total_length_m=sum(r.total_length_m for r in rows),
+                total_area_m2=sum(r.total_area_m2 for r in rows),
+            )
+        )
+
+    return PanelListResult(
+        groups=groups,
+        total_qty=sum(g.total_qty for g in groups),
+        total_length_m=sum(g.total_length_m for g in groups),
+        total_area_m2=sum(g.total_area_m2 for g in groups),
     )

@@ -16,7 +16,7 @@ class ProjectMetadata:
     model_path: str = ""
     tekla_version: str = ""
     scope: str = "RAPOR"
-    report_mode: str = "TEKLIF"  # "TEKLIF" | "KESIM"
+    report_mode: str = "TEKLIF"  # "TEKLIF" | "KESIM" | "PANEL"
     report_date: str = ""
     source_file: str = ""
 
@@ -374,3 +374,79 @@ class CuttingListResult:
     angled_qty: int = 0
     straight_qty: int = 0
     total_length_mm: float = 0.0
+
+
+@dataclass
+class CompanyProfile:
+    """User-configured company branding, contact details, logo and signature."""
+
+    company_name: str = ""
+    address: str = ""
+    phone: str = ""
+    email: str = ""
+    website: str = ""
+    tax_info: str = ""
+    signatory_name: str = ""
+    signatory_title: str = ""
+    logo_path: str = ""
+    signature_path: str = ""
+
+    @property
+    def has_any_info(self) -> bool:
+        return any(
+            bool((getattr(self, f) or "").strip())
+            for f in (
+                "company_name",
+                "address",
+                "phone",
+                "email",
+                "website",
+                "tax_info",
+                "signatory_name",
+                "signatory_title",
+                "logo_path",
+                "signature_path",
+            )
+        )
+
+    @property
+    def contact_line(self) -> str:
+        parts = [
+            (v or "").strip()
+            for v in (self.address, self.phone, self.email, self.website, self.tax_info)
+            if (v or "").strip()
+        ]
+        return "  •  ".join(parts)
+
+
+@dataclass
+class PanelLengthRow:
+    """Single length grouping inside a renamed panel type."""
+
+    length_mm: float
+    qty: int
+    total_length_m: float
+    total_area_m2: float = 0.0
+
+
+@dataclass
+class PanelTypeGroup:
+    """Renamed panel group (e.g. PNL40 -> '40mm Çatı Paneli RAL9002') with Yekün totals."""
+
+    original_profiles: list[str] = field(default_factory=list)
+    display_name: str = ""
+    width_mm: float = 0.0
+    rows: list[PanelLengthRow] = field(default_factory=list)
+    total_qty: int = 0
+    total_length_m: float = 0.0
+    total_area_m2: float = 0.0
+
+
+@dataclass
+class PanelListResult:
+    """Complete panel order list grouped by user-renamed PNL* profiles."""
+
+    groups: list[PanelTypeGroup] = field(default_factory=list)
+    total_qty: int = 0
+    total_length_m: float = 0.0
+    total_area_m2: float = 0.0

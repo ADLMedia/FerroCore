@@ -2,6 +2,19 @@
 
 Bu dosya **FerroCore** projesindeki tüm önemli değişiklikleri [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) ve [Semantic Versioning](https://semver.org/) standartlarına uygun olarak belgeler.
 
+## [1.1.0] - 2026-12-20
+
+### Eklenenler (Added)
+- **Panel Listesi PDF (`PNL*` İş Akışı):**
+  - Tekla Structures (19.0 – 2026.0) için `-- Panel_Listesi.tmetraj.rpt` (`v19` + modern) rapor şablonları ve `FerroCore_Panel.cs` makrosu.
+  - Rapor tetiklendiğinde ana pencere açılmadan yalnızca kompakt **Panel İsimlendirme Diyaloğu (`PanelRenameDialog`)** açılır; modeldeki `PNL*` profillerini otomatik çeker, panelciye gidecek yeni isimleri sorar ve SQLite'da hatırlar.
+  - Yalın, milimetre (`mm`) bazlı, sıra no'suz ve logosuz A4 PDF çıktısı (`Adet | Uzunluk (mm) | Toplam Uzunluk (mm)` + grup `TOPLAM` ve `GENEL TOPLAM`).
+- **Şirket Bilgileri, Logo & İmza Yönetimi (`Ayarlar` + SQLite):**
+  - `Ayarlar` sayfasından Şirket Adı, Adres, Telefon, E-posta, Web, Vergi Bilgisi, Yetkili Adı/Ünvanı, Logo ve İmza/Kaşe görsellerini tanımlama ve `%LOCALAPPDATA%\FerroCore\branding\` altında kalıcı saklama.
+  - **Teklif Listesi (Excel):** Üst başlıkta şirket adı ve iletişim satırı, alt kısımda Şirket & Yetkili bloğu.
+  - **Kesim Listesi (PDF):** Sade başlık formatı — yalnızca `<Şirket Adı> — KESİM LİSTESİ`.
+  - **Panel Listesi (PDF):** Şirket adı/iletişim başlığı ve tanımlıysa yetkili/imza bloğu.
+
 ## [1.0.0] - 2026-12-20
 
 ### Eklenenler (Added)
@@ -26,4 +39,5 @@ Bu dosya **FerroCore** projesindeki tüm önemli değişiklikleri [Keep a Change
 - **Sürüm Kontrollü SQLite Veritabanı (`data/database.py`):** `%LOCALAPPDATA%\FerroCore\ferrocore.db` üzerinde `schema_migrations` (`v1`), `app_settings`, `warehouse_stock`, `recent_projects`, `export_history` ve `custom_profiles` tabloları.
 - **Tek Tık Windows Kurulum Sihirbazı (`FerroCore_Setup_v1.0.0.exe`):** PyInstaller standalone `FerroCore.exe` (7 çözünürlüklü gömülü Win32 ikonu) + bağımlılıksız Windows GUI kurulum/kaldırma paketi (`installer/FerroCoreSetup.cs` & `installer/ferrocore.iss`).
 
+[1.1.0]: https://github.com/ADLMedia/FerroCore/releases/tag/v1.1.0
 [1.0.0]: https://github.com/ADLMedia/FerroCore/releases/tag/v1.0.0

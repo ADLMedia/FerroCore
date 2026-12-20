@@ -525,13 +525,149 @@ class TeklaMetrajCoreTests(unittest.TestCase):
             self.assertEqual(hist[0]["export_type"], "KESIM_PDF_HEADLESS")
 
     def test_tekla_integrator_template_selection(self) -> None:
-        from ferrocore.tekla.integrator import select_template_variant
+        from ferrocore.tekla.integrator import install_tekla_integration, select_template_variant
 
         self.assertEqual(select_template_variant("19.0"), "v19")
         self.assertEqual(select_template_variant("21.1"), "v19")
         self.assertEqual(select_template_variant("2023.0"), "modern")
         self.assertEqual(select_template_variant("2025.0"), "modern")
         self.assertEqual(select_template_variant("2026.0"), "modern")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_root = Path(tmp) / "Tekla"
+            r19 = fake_root / "19.0" / "Environments" / "default" / "template"
+            r26 = fake_root / "2026.0" / "Environments" / "default" / "Steel" / "Detailing" / "ReportsAndTemplates"
+            m26 = fake_root / "2026.0" / "Environments" / "common" / "macros" / "modeling"
+            r19.mkdir(parents=True)
+            r26.mkdir(parents=True)
+            m26.mkdir(parents=True)
+
+            rep = install_tekla_integration(fake_root, register_assoc=False)
+            self.assertTrue((r19 / "-- Panel_Listesi.tmetraj.rpt").exists())
+            self.assertTrue((r26 / "-- Panel_Listesi.tmetraj.rpt").exists())
+            self.assertTrue((m26 / "FerroCore_Panel.cs").exists())
+            self.assertGreaterEqual(len(rep.templates_deployed), 6)
+
+    def test_company_profile_persistence_and_outputs(self) -> None:
+        from ferrocore.core.models import CompanyProfile
+        from ferrocore.data.database import FerroCoreDatabase
+        from ferrocore.exporters.pdf_cutting_sheet import export_cutting_sheet_to_pdf
+
+        with tempfile.TemporaryDirectory() as tmp:
+            db = FerroCoreDatabase(Path(tmp) / "ferrocore.db")
+            cp = CompanyProfile(
+                company_name="ADL Çelik Yapı A.Ş.",
+                address="İstanbul OSB",
+                phone="+90 212 555 00 00",
+                email="info@adlcelik.com",
+                signatory_name="Adil Şerif ÖZDEN",
+                signatory_title="Proje Müdürü",
+            )
+            db.save_company_profile(cp)
+            loaded = db.load_company_profile()
+            self.assertEqual(loaded.company_name, "ADL Çelik Yapı A.Ş.")
+            self.assertEqual(loaded.signatory_name, "Adil Şerif ÖZDEN")
+            self.assertIn("İstanbul OSB", loaded.contact_line)
+
+            # 1) Excel Teklif Listesi includes company name, contact & signatory cleanly
+            res = calculate_estimation(self.dataset, self.rules, self.stock)
+            out_xlsx = Path(tmp) / "teklif_company.xlsx"
+            export_estimation_to_xlsx(self.dataset, res, self.rules, out_xlsx, company=loaded)
+            with zipfile.ZipFile(out_xlsx, "r") as zf:
+                ss = zf.read("xl/sharedStrings.xml").decode("utf-8")
+                self.assertIn("ADL Çelik Yapı A.Ş.", ss)
+                self.assertIn("Adil Şerif ÖZDEN", ss)
+                self.assertIn("İstanbul OSB", ss)
+
+            # 2) Kesim Föyü PDF accepts company (company name only) and produces valid PDF
+            cut = calculate_cutting_list(self.dataset, self.rules, exclude_plates=True)
+            out_pdf = Path(tmp) / "kesim_company.pdf"
+            export_cutting_sheet_to_pdf(self.dataset, cut, out_pdf, company=loaded)
+            self.assertTrue(out_pdf.exists())
+            self.assertTrue(out_pdf.read_bytes().startswith(b"%PDF-"))
+
+    def test_panel_extraction_renaming_and_pdf_export(self) -> None:
+        from PySide6.QtGui import QColor, QImage
+        from ferrocore.core.calculator import calculate_panel_list, extract_panel_profiles
+        from ferrocore.core.models import CompanyProfile, ProjectMetadata, TeklaDataset
+        from ferrocore.exporters.pdf_panel_list import export_panel_list_to_pdf
+
+        ds = TeklaDataset(
+            metadata=ProjectMetadata(
+                project_name="Hangar Panel",
+                title2="Hangar Binası",
+                title1="Çatı & Cephe Panelleri",
+                report_date="20.12.2026",
+                report_mode="PANEL",
+            ),
+            parts=[
+                RawPartRecord("PNL40", "B", "RAL9002", "CATI_PNL", "1", "1", "PN1", "A1", 10, 6200.02, 1000.0),
+                RawPartRecord("PNL40", "B", "RAL9002", "CATI_PNL", "1", "1", "PN2", "A1", 4, 6199.98, 1000.0),
+                RawPartRecord("PNL40", "B", "RAL9002", "CATI_PNL", "1", "1", "PN3", "A1", 8, 4500.0, 1000.0),
+                RawPartRecord("PNL50*1000", "B", "RAL7016", "CEPHE_PNL", "2", "1", "PN4", "A2", 12, 5000.0, 1000.0),
+                RawPartRecord("HEA300", "I", "S275JR", "KOLON", "1", "1", "P1", "K1", 2, 7500.0, 300.0),
+            ],
+        )
+
+        profs = extract_panel_profiles(ds)
+        self.assertEqual([p[0] for p in profs], ["PNL40", "PNL50*1000"])
+        self.assertEqual(profs[0][1], 22)
+        self.assertEqual(profs[1][1], 12)
+
+        rename_map = {
+            "PNL40": "40mm Poliüretan Çatı Paneli RAL9002",
+            "PNL50*1000": "50mm Cephe Paneli RAL7016",
+        }
+        panel_res = calculate_panel_list(ds, rename_map)
+        self.assertEqual(len(panel_res.groups), 2)
+        self.assertEqual(panel_res.total_qty, 34)
+        # 14*6.2 + 8*4.5 + 12*5.0 = 86.8 + 36.0 + 60.0 = 182.8 m
+        self.assertAlmostEqual(panel_res.total_length_m, 182.8, places=2)
+        g_cati = next(g for g in panel_res.groups if "Çatı" in g.display_name)
+        # Sub-mm 6200.02 and 6199.98 merged into 6200 mm (14 adet)
+        self.assertEqual(len(g_cati.rows), 2)
+        self.assertEqual(g_cati.rows[0].length_mm, 6200.0)
+        self.assertEqual(g_cati.rows[0].qty, 14)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            # Create dummy PNG logo & signature to verify image embedding path
+            logo_p = Path(tmp) / "logo.png"
+            sig_p = Path(tmp) / "sig.png"
+            img = QImage(120, 40, QImage.Format.Format_ARGB32)
+            img.fill(QColor("#0B4F8A"))
+            img.save(str(logo_p), "PNG")
+            img.save(str(sig_p), "PNG")
+
+            cp = CompanyProfile(
+                company_name="ADL Çelik Yapı A.Ş.",
+                address="İstanbul",
+                phone="+90 212 555 00 00",
+                signatory_name="Adil Şerif ÖZDEN",
+                signatory_title="İnş. Müh.",
+                logo_path=str(logo_p),
+                signature_path=str(sig_p),
+            )
+            out_pdf = Path(tmp) / "panel_listesi.pdf"
+            export_panel_list_to_pdf(ds, panel_res, out_pdf, company=cp)
+            self.assertTrue(out_pdf.exists())
+            raw = out_pdf.read_bytes()
+            self.assertTrue(raw.startswith(b"%PDF-"))
+            self.assertGreater(len(raw), 5_000)
+
+    def test_panel_rename_dialog_headless(self) -> None:
+        from PySide6.QtWidgets import QApplication
+        from ferrocore.ui.panel_dialog import PanelRenameDialog
+
+        _app = QApplication.instance() or QApplication([])
+        dlg = PanelRenameDialog(
+            [("PNL40", 14, 86.8), ("PNL50", 12, 60.0)],
+            {"PNL40": "40mm Çatı Paneli"},
+            project_label="Test Hangar",
+        )
+        rmap = dlg.get_rename_map()
+        self.assertEqual(rmap["PNL40"], "40mm Çatı Paneli")
+        self.assertEqual(rmap["PNL50"], "PNL50")
+        dlg.close()
 
 
 if __name__ == "__main__":

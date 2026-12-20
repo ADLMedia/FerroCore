@@ -58,6 +58,13 @@ def get_temp_dir() -> Path:
     return d
 
 
+def get_branding_dir() -> Path:
+    """Return writable branding directory for persisted company logo & signature images."""
+    d = get_app_data_dir() / "branding"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
 def get_default_exports_dir(subfolder: str = "") -> Path:
     """Return default Documents\\FerroCore export directory."""
     docs = Path.home() / "Documents" / APP_NAME

@@ -127,11 +127,13 @@ def install_tekla_integration(
             tpl_pairs = [
                 ("-- Teklif_Listesi_v19.tmetraj.rpt", "-- Teklif_Listesi.tmetraj.rpt"),
                 ("-- Kesim_Listesi_v19.tmetraj.rpt", "-- Kesim_Listesi.tmetraj.rpt"),
+                ("-- Panel_Listesi_v19.tmetraj.rpt", "-- Panel_Listesi.tmetraj.rpt"),
             ]
         else:
             tpl_pairs = [
                 ("-- Teklif_Listesi.tmetraj.rpt", "-- Teklif_Listesi.tmetraj.rpt"),
                 ("-- Kesim_Listesi.tmetraj.rpt", "-- Kesim_Listesi.tmetraj.rpt"),
+                ("-- Panel_Listesi.tmetraj.rpt", "-- Panel_Listesi.tmetraj.rpt"),
             ]
 
         for rpt_dir in _find_reports_dirs(ver_dir):

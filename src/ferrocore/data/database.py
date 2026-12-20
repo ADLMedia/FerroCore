@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 
-from ferrocore.core.models import RuleSettings
+from ferrocore.core.models import CompanyProfile, RuleSettings
 from ferrocore.paths import get_db_path
 
 SCHEMA_VERSION = 1
@@ -163,6 +163,38 @@ class FerroCoreDatabase:
     def save_rules(self, rules: RuleSettings) -> None:
         """Persist RuleSettings to SQLite."""
         self.set_setting("rules", asdict(rules))
+
+    def load_company_profile(self) -> CompanyProfile:
+        """Load persisted CompanyProfile merged cleanly with defaults."""
+        defaults = CompanyProfile()
+        saved = self.get_setting("company_profile")
+        if not isinstance(saved, dict):
+            return defaults
+        data = asdict(defaults)
+        for k, v in saved.items():
+            if k in data and isinstance(v, str):
+                data[k] = v
+        return CompanyProfile(**data)
+
+    def save_company_profile(self, profile: CompanyProfile) -> None:
+        """Persist CompanyProfile to SQLite."""
+        self.set_setting("company_profile", asdict(profile))
+
+    def load_panel_name_map(self) -> dict[str, str]:
+        """Load previously used PNL* -> custom panel display name mappings."""
+        saved = self.get_setting("panel_name_map")
+        if not isinstance(saved, dict):
+            return {}
+        return {str(k): str(v) for k, v in saved.items() if str(k).strip() and str(v).strip()}
+
+    def save_panel_name_map(self, mapping: dict[str, str]) -> None:
+        """Merge and persist PNL* -> custom panel display name mappings."""
+        merged = self.load_panel_name_map()
+        for k, v in mapping.items():
+            ks, vs = str(k).strip(), str(v).strip()
+            if ks and vs:
+                merged[ks] = vs
+        self.set_setting("panel_name_map", merged)
 
     # --- Recent projects & export audit log ---
 

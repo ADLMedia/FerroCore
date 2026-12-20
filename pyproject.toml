@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ferrocore"
-version = "1.0.0"
+version = "1.1.0"
 description = "Structural Steel Estimation, Stock Deduction & 2D CAD Cutting Sheet Suite for Tekla Structures (19.0–2026.0)"
 readme = "README.md"
 license = { file = "LICENSE" }
