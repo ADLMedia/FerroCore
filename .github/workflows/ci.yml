@@ -5,10 +5,18 @@ on:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
-    name: Windows Unit Tests (Python 3.13)
+    name: Windows Unit, DB & Headless PDF Tests (Python 3.13)
     runs-on: windows-latest
 
     steps:
@@ -27,7 +35,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run unit test suite
+      - name: Bytecode syntax check
+        run: python -m compileall -q src tests
+
+      - name: Run unit, SQLite DB and headless PDF/UI test suite
         env:
           QT_QPA_PLATFORM: offscreen
           QT_QPA_FONTDIR: C:\Windows\Fonts
