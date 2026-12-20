@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ferrocore"
+version = "1.0.0"
+description = "Structural Steel Estimation, Stock Deduction & 2D CAD Cutting Sheet Suite for Tekla Structures (19.0–2026.0)"
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [
+    { name = "Adil Şerif ÖZDEN", email = "65551657+ADLMedia@users.noreply.github.com" },
+]
+keywords = [
+    "tekla-structures",
+    "structural-steel",
+    "steel-detailing",
+    "cutting-list",
+    "cad",
+    "estimation",
+    "pyside6",
+]
+requires-python = ">=3.11"
+dependencies = [
+    "PySide6>=6.7.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/ADLMedia/FerroCore"
+Repository = "https://github.com/ADLMedia/FerroCore"
+Issues = "https://github.com/ADLMedia/FerroCore/issues"
+Changelog = "https://github.com/ADLMedia/FerroCore/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+dev = [
+    "pyinstaller>=6.10.0",
+]
+
+[project.gui-scripts]
+ferrocore = "ferrocore.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

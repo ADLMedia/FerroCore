@@ -1,0 +1,956 @@
+template _tmp_tmetraj
+{
+    name = "Kesim_Listesi_Studio";
+    type = TEXTUAL;
+    version = 5.2;
+    width = 420;
+    maxheight = 10000000;
+    columns = (1, 1);
+    gap = 0;
+    fillpolicy = EVEN;
+    filldirection = HORIZONTAL;
+    fillstartfrom = TOPLEFT;
+    margins = (0, 0, 0, 0);
+    gridxspacing = 1;
+    gridyspacing = 1;
+    created = "27.11.2026 09:30";
+    modified = "27.11.2026 09:30";
+    notes = "Tekla Metraj Studio Ham Veri Sablonu";
+    usepagebreaks = FALSE;
+    outputencoding = 0;
+
+    header _hdr_main
+    {
+        name = "Header";
+        height = 1;
+
+        text _h_tag
+        {
+            name = "h_tag";
+            x1 = 0; y1 = 0; x2 = 0; y2 = 0;
+            string = "H|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _h_proj
+        {
+            name = "H_PROJ";
+            location = (2, 0);
+            formula = "if (GetValue(\"TITLE2\") != \"\") then GetValue(\"TITLE2\") else GetValue(\"PROJECT.NAME\") endif";
+            datatype = STRING;
+            class = "";
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 45;
+            sortdirection = NONE;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _h_s1
+        {
+            name = "h_s1";
+            x1 = 47; y1 = 0; x2 = 47; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _h_num
+        {
+            name = "H_NUM";
+            location = (48, 0);
+            formula = "GetValue(\"PROJECT.NUMBER\")";
+            datatype = STRING;
+            class = "";
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 20;
+            sortdirection = NONE;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _h_s2
+        {
+            name = "h_s2";
+            x1 = 68; y1 = 0; x2 = 68; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _h_title1
+        {
+            name = "H_TITLE1";
+            location = (69, 0);
+            formula = "GetValue(\"TITLE1\")";
+            datatype = STRING;
+            class = "";
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 45;
+            sortdirection = NONE;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _h_s3
+        {
+            name = "h_s3";
+            x1 = 114; y1 = 0; x2 = 114; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _h_date
+        {
+            name = "H_DATE";
+            location = (115, 0);
+            formula = "GetValue(\"DATE\")";
+            datatype = STRING;
+            class = "";
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 15;
+            sortdirection = NONE;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _h_end
+        {
+            name = "h_end";
+            x1 = 130; y1 = 0; x2 = 130; y2 = 0;
+            string = "||||KESIM|END";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+    };
+
+    row _row_part
+    {
+        name = "PART_DATA";
+        height = 1;
+        visibility = TRUE;
+        usecolumns = FALSE;
+        rule = "if (match(GetValue(\"MATERIAL_TYPE\"), \"CONCRETE\")) then\n  StepOver()\nelse\n  Output()\nendif";
+        contenttype = "PART";
+        sorttype = NONE;
+
+        text _p_tag
+        {
+            name = "p_tag";
+            x1 = 0; y1 = 0; x2 = 0; y2 = 0;
+            string = "P|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _p_prof
+        {
+            name = "P_PROFILE";
+            location = (2, 0);
+            formula = "GetValue(\"PROFILE\")";
+            datatype = STRING;
+            class = "";
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 30;
+            sortdirection = NONE;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _p_s1
+        {
+            name = "p_s1";
+            x1 = 32; y1 = 0; x2 = 32; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _p_ptype
+        {
+            name = "P_PROFILE_TYPE";
+            location = (33, 0);
+            formula = "GetValue(\"PROFILE_TYPE\")";
+            datatype = STRING;
+            class = "";
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 4;
+            sortdirection = NONE;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _p_s2
+        {
+            name = "p_s2";
+            x1 = 37; y1 = 0; x2 = 37; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _p_mat
+        {
+            name = "P_MATERIAL";
+            location = (38, 0);
+            formula = "GetValue(\"MATERIAL\")";
+            datatype = STRING;
+            class = "";
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 20;
+            sortdirection = NONE;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _p_s3
+        {
+            name = "p_s3";
+            x1 = 58; y1 = 0; x2 = 58; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _p_name
+        {
+            name = "P_NAME";
+            location = (59, 0);
+            formula = "GetValue(\"NAME\")";
+            datatype = STRING;
+            class = "";
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 30;
+            sortdirection = NONE;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _p_s4
+        {
+            name = "p_s4";
+            x1 = 89; y1 = 0; x2 = 89; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _p_cls
+        {
+            name = "P_CLASS";
+            location = (90, 0);
+            formula = "GetValue(\"CLASS_ATTR\")";
+            datatype = STRING;
+            class = "";
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 8;
+            sortdirection = NONE;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _p_s5
+        {
+            name = "p_s5";
+            x1 = 98; y1 = 0; x2 = 98; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _p_phase
+        {
+            name = "P_PHASE";
+            location = (99, 0);
+            formula = "GetValue(\"PHASE\")";
+            datatype = INTEGER;
+            class = "";
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 6;
+            sortdirection = NONE;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _p_s6
+        {
+            name = "p_s6";
+            x1 = 105; y1 = 0; x2 = 105; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _p_ppos
+        {
+            name = "P_PART_POS";
+            location = (106, 0);
+            formula = "GetValue(\"PART_POS\")";
+            datatype = STRING;
+            class = "";
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 20;
+            sortdirection = NONE;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _p_s7
+        {
+            name = "p_s7";
+            x1 = 126; y1 = 0; x2 = 126; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _p_apos
+        {
+            name = "P_ASM_POS";
+            location = (127, 0);
+            formula = "GetValue(\"ASSEMBLY.ASSEMBLY_POS\")";
+            datatype = STRING;
+            class = "";
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 20;
+            sortdirection = NONE;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _p_s8
+        {
+            name = "p_s8";
+            x1 = 147; y1 = 0; x2 = 147; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _p_len
+        {
+            name = "P_LENGTH";
+            location = (148, 0);
+            formula = "GetValue(\"LENGTH\")";
+            datatype = DOUBLE;
+            class = "";
+            decimals = 2;
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 14;
+            sortdirection = NONE;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _p_s9
+        {
+            name = "p_s9";
+            x1 = 162; y1 = 0; x2 = 162; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _p_wid
+        {
+            name = "P_WIDTH";
+            location = (163, 0);
+            formula = "GetValue(\"WIDTH\")";
+            datatype = DOUBLE;
+            class = "";
+            decimals = 2;
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 14;
+            sortdirection = NONE;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _p_s10
+        {
+            name = "p_s10";
+            x1 = 177; y1 = 0; x2 = 177; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _p_wnet
+        {
+            name = "P_WEIGHT_NET";
+            location = (178, 0);
+            formula = "GetValue(\"WEIGHT_NET\")";
+            datatype = DOUBLE;
+            class = "";
+            decimals = 4;
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 16;
+            sortdirection = NONE;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _p_s11
+        {
+            name = "p_s11";
+            x1 = 194; y1 = 0; x2 = 194; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _p_wgross
+        {
+            name = "P_WEIGHT_GROSS";
+            location = (195, 0);
+            formula = "GetValue(\"WEIGHT_GROSS\")";
+            datatype = DOUBLE;
+            class = "";
+            decimals = 4;
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 16;
+            sortdirection = NONE;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _p_s12
+        {
+            name = "p_s12";
+            x1 = 211; y1 = 0; x2 = 211; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _p_wm
+        {
+            name = "P_WEIGHT_M";
+            location = (212, 0);
+            formula = "GetValue(\"WEIGHT_M\")";
+            datatype = DOUBLE;
+            class = "";
+            decimals = 4;
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 14;
+            sortdirection = NONE;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _p_s13
+        {
+            name = "p_s13";
+            x1 = 226; y1 = 0; x2 = 226; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _p_area
+        {
+            name = "P_AREA";
+            location = (227, 0);
+            formula = "GetValue(\"AREA\")";
+            datatype = DOUBLE;
+            class = "";
+            decimals = 2;
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 20;
+            sortdirection = NONE;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _p_qty
+        {
+            name = "p_qty";
+            x1 = 247; y1 = 0; x2 = 247; y2 = 0;
+            string = "|1|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _p_e1y
+        {
+            name = "P_E1Y";
+            location = (250, 0);
+            formula = "GetValue(\"END1_ANGLE_Y\")";
+            datatype = DOUBLE;
+            class = "";
+            decimals = 2;
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 10;
+            sortdirection = NONE;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _p_sa1
+        {
+            name = "p_sa1";
+            x1 = 260; y1 = 0; x2 = 260; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _p_e1z
+        {
+            name = "P_E1Z";
+            location = (261, 0);
+            formula = "GetValue(\"END1_ANGLE_Z\")";
+            datatype = DOUBLE;
+            class = "";
+            decimals = 2;
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 10;
+            sortdirection = NONE;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _p_sa2
+        {
+            name = "p_sa2";
+            x1 = 271; y1 = 0; x2 = 271; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _p_e2y
+        {
+            name = "P_E2Y";
+            location = (272, 0);
+            formula = "GetValue(\"END2_ANGLE_Y\")";
+            datatype = DOUBLE;
+            class = "";
+            decimals = 2;
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 10;
+            sortdirection = NONE;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _p_sa3
+        {
+            name = "p_sa3";
+            x1 = 282; y1 = 0; x2 = 282; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _p_e2z
+        {
+            name = "P_E2Z";
+            location = (283, 0);
+            formula = "GetValue(\"END2_ANGLE_Z\")";
+            datatype = DOUBLE;
+            class = "";
+            decimals = 2;
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 10;
+            sortdirection = NONE;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _p_end
+        {
+            name = "p_end";
+            x1 = 293; y1 = 0; x2 = 293; y2 = 0;
+            string = "|END";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+    };
+
+    row _row_bolt
+    {
+        name = "BOLT_DATA";
+        height = 1;
+        visibility = TRUE;
+        usecolumns = FALSE;
+        rule = "";
+        contenttype = "BOLT";
+        sorttype = COMBINE;
+
+        text _b_tag
+        {
+            name = "b_tag";
+            x1 = 0; y1 = 0; x2 = 0; y2 = 0;
+            string = "B|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _b_diam
+        {
+            name = "B_DIAM";
+            location = (2, 0);
+            formula = "GetValue(\"DIAMETER\")";
+            datatype = DOUBLE;
+            class = "";
+            decimals = 2;
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 10;
+            sortdirection = ASCENDING;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _b_s1
+        {
+            name = "b_s1";
+            x1 = 12; y1 = 0; x2 = 12; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _b_len
+        {
+            name = "B_LEN";
+            location = (13, 0);
+            formula = "GetValue(\"LENGTH\")";
+            datatype = DOUBLE;
+            class = "";
+            decimals = 2;
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 10;
+            sortdirection = ASCENDING;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _b_s2
+        {
+            name = "b_s2";
+            x1 = 23; y1 = 0; x2 = 23; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _b_std
+        {
+            name = "B_STD";
+            location = (24, 0);
+            formula = "GetValue(\"BOLT_STANDARD\")";
+            datatype = STRING;
+            class = "";
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 25;
+            sortdirection = ASCENDING;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _b_s3
+        {
+            name = "b_s3";
+            x1 = 49; y1 = 0; x2 = 49; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _b_sw
+        {
+            name = "B_SW";
+            location = (50, 0);
+            formula = "GetValue(\"SITE_WORKSHOP\")";
+            datatype = STRING;
+            class = "";
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 15;
+            sortdirection = ASCENDING;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _b_s4
+        {
+            name = "b_s4";
+            x1 = 65; y1 = 0; x2 = 65; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _b_num
+        {
+            name = "B_NUM";
+            location = (66, 0);
+            formula = "GetValue(\"NUMBER\")";
+            datatype = INTEGER;
+            class = "";
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 10;
+            sortdirection = NONE;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = SUM;
+        };
+        text _b_s5
+        {
+            name = "b_s5";
+            x1 = 76; y1 = 0; x2 = 76; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _b_wt
+        {
+            name = "B_WT";
+            location = (77, 0);
+            formula = "GetValue(\"WEIGHT\")";
+            datatype = DOUBLE;
+            class = "";
+            decimals = 4;
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 16;
+            sortdirection = NONE;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = SUM;
+        };
+        text _b_end
+        {
+            name = "b_end";
+            x1 = 93; y1 = 0; x2 = 93; y2 = 0;
+            string = "|END";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+    };
+
+    row _row_nut
+    {
+        name = "NUT_DATA";
+        height = 1;
+        visibility = TRUE;
+        usecolumns = FALSE;
+        rule = "";
+        contenttype = "NUT";
+        sorttype = COMBINE;
+
+        text _n_tag
+        {
+            name = "n_tag";
+            x1 = 0; y1 = 0; x2 = 0; y2 = 0;
+            string = "N|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _n_diam
+        {
+            name = "N_DIAM";
+            location = (2, 0);
+            formula = "GetValue(\"DIAMETER\")";
+            datatype = DOUBLE;
+            class = "";
+            decimals = 2;
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 10;
+            sortdirection = ASCENDING;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _n_s1
+        {
+            name = "n_s1";
+            x1 = 12; y1 = 0; x2 = 12; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _n_std
+        {
+            name = "N_STD";
+            location = (13, 0);
+            formula = "GetValue(\"BOLT_STANDARD\")";
+            datatype = STRING;
+            class = "";
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 25;
+            sortdirection = ASCENDING;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _n_s2
+        {
+            name = "n_s2";
+            x1 = 38; y1 = 0; x2 = 38; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _n_num
+        {
+            name = "N_NUM";
+            location = (39, 0);
+            formula = "GetValue(\"NUMBER\")";
+            datatype = INTEGER;
+            class = "";
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 10;
+            sortdirection = NONE;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = SUM;
+        };
+        text _n_s3
+        {
+            name = "n_s3";
+            x1 = 49; y1 = 0; x2 = 49; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _n_wt
+        {
+            name = "N_WT";
+            location = (50, 0);
+            formula = "GetValue(\"WEIGHT\")";
+            datatype = DOUBLE;
+            class = "";
+            decimals = 4;
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 16;
+            sortdirection = NONE;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = SUM;
+        };
+        text _n_end
+        {
+            name = "n_end";
+            x1 = 66; y1 = 0; x2 = 66; y2 = 0;
+            string = "|END";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+    };
+
+    row _row_washer
+    {
+        name = "WASHER_DATA";
+        height = 1;
+        visibility = TRUE;
+        usecolumns = FALSE;
+        rule = "";
+        contenttype = "WASHER";
+        sorttype = COMBINE;
+
+        text _w_tag
+        {
+            name = "w_tag";
+            x1 = 0; y1 = 0; x2 = 0; y2 = 0;
+            string = "W|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _w_diam
+        {
+            name = "W_DIAM";
+            location = (2, 0);
+            formula = "GetValue(\"DIAMETER\")";
+            datatype = DOUBLE;
+            class = "";
+            decimals = 2;
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 10;
+            sortdirection = ASCENDING;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _w_s1
+        {
+            name = "w_s1";
+            x1 = 12; y1 = 0; x2 = 12; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _w_std
+        {
+            name = "W_STD";
+            location = (13, 0);
+            formula = "GetValue(\"BOLT_STANDARD\")";
+            datatype = STRING;
+            class = "";
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 25;
+            sortdirection = ASCENDING;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = NONE;
+        };
+        text _w_s2
+        {
+            name = "w_s2";
+            x1 = 38; y1 = 0; x2 = 38; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _w_num
+        {
+            name = "W_NUM";
+            location = (39, 0);
+            formula = "GetValue(\"NUMBER\")";
+            datatype = INTEGER;
+            class = "";
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 10;
+            sortdirection = NONE;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = SUM;
+        };
+        text _w_s3
+        {
+            name = "w_s3";
+            x1 = 49; y1 = 0; x2 = 49; y2 = 0;
+            string = "|";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+        valuefield _w_wt
+        {
+            name = "W_WT";
+            location = (50, 0);
+            formula = "GetValue(\"WEIGHT\")";
+            datatype = DOUBLE;
+            class = "";
+            decimals = 4;
+            cacheable = TRUE;
+            justify = LEFT;
+            visibility = TRUE;
+            angle = 0;
+            length = 16;
+            sortdirection = NONE;
+            fontname = "Courier New"; fontcolor = 160; fonttype = 2; fontsize = 1; fontratio = 1; fontstyle = 0; fontslant = 0; pen = -1;
+            oncombine = SUM;
+        };
+        text _w_end
+        {
+            name = "w_end";
+            x1 = 66; y1 = 0; x2 = 66; y2 = 0;
+            string = "|END";
+            fontname = "Courier New"; fontcolor = 153; fonttype = 2; fontsize = 1; fontratio = 1; fontslant = 0; fontstyle = 0; angle = 0; justify = LEFT; pen = -1;
+        };
+    };
+};
