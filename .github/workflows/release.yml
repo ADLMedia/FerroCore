@@ -134,17 +134,35 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "gh release upload failed!" }
           } else {
             Write-Host "Creating new GitHub Release $tag..."
-            $notes = @(
+            $changelogSection = ""
+            if (Test-Path "docs\CHANGELOG.md") {
+              $cl = Get-Content -Path "docs\CHANGELOG.md" -Raw
+              $pattern = "(?ms)^## \[$([regex]::Escape($ver))\][^\n]*\r?\n(.*?)(?=^## \[|^\[[0-9]+\.|\z)"
+              if ($cl -match $pattern) {
+                $changelogSection = $Matches[1].Trim()
+              }
+            }
+            $lines = @(
               "# FerroCore $tag",
               "",
-              "Windows 10/11 x64 için Python gerektirmeyen tek dosya kurulum paketi (`$setupName`).",
+              "Windows 10/11 x64 için Python gerektirmeyen tek dosya kurulum paketi (``$setupName``)."
+            )
+            if ($changelogSection) {
+              $lines += @("", "---", "", $changelogSection)
+            }
+            $lines += @(
+              "",
+              "---",
               "",
               "## Dosya Doğrulama (SHA-256)",
               "",
               "| Dosya | Boyut | SHA-256 |",
               "| --- | ---: | --- |",
-              "| ``$setupName`` | $sizeMB MB | ``$hash`` |"
-            ) -join "`n"
+              "| ``$setupName`` | $sizeMB MB | ``$hash`` |",
+              "",
+              "Tam değişiklik geçmişi: [docs/CHANGELOG.md](https://github.com/ADLMedia/FerroCore/blob/main/docs/CHANGELOG.md)"
+            )
+            $notes = $lines -join "`n"
             $notesFile = Join-Path $env:RUNNER_TEMP "release_notes_$tag.md"
             [System.IO.File]::WriteAllText($notesFile, $notes, (New-Object System.Text.UTF8Encoding($false)))
 
