@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ADLMedia/FerroCore/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/release-v1.0.0-0B4F8A?style=flat-square" alt="Release v1.0.0" /></a>
+  <a href="https://github.com/ADLMedia/FerroCore/releases/latest"><img src="https://img.shields.io/github/v/release/ADLMedia/FerroCore?style=flat-square&color=0B4F8A" alt="Latest Release" /></a>
   <a href="https://github.com/ADLMedia/FerroCore/actions/workflows/ci.yml"><img src="https://github.com/ADLMedia/FerroCore/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <img src="https://img.shields.io/badge/Tekla%20Structures-19.0%20--%202026.0-1E3A8A?style=flat-square" alt="Tekla 19.0-2026.0" />
   <img src="https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0F6B3A?style=flat-square" alt="Windows x64" />
@@ -62,6 +62,19 @@ flowchart LR
 
 ---
 
+## Arayüz ve 2D CAD Kesim Föyü Önizlemeleri
+
+### FerroCore Stüdyo — Profil Metraj, Stok Düşümü ve Sipariş Ekranı
+![FerroCore Stüdyo Arayüzü](docs/images/studio-ui-preview.png)
+
+### Tek Eksenli Açılı Kesim Kartı (`RHS100*100*5` — ÜST GÖRÜNÜŞ & KESİT A-A)
+![Tek Eksenli 2D CAD Kesim Kartı](docs/images/cutting-card-single.png)
+
+### 90° Çevirmeli Çift Eksenli Kesim Kartı (`UPN160` — YAN + ÜST GÖRÜNÜŞ & KESİT A-A / B-B)
+![Çift Eksenli 90 Derece Çevirmeli 2D CAD Kesim Kartı](docs/images/cutting-card-compound.png)
+
+---
+
 ## Tekla 3D Kesim Açısı Doğrulaması
 
 Tüm kesim yönleri ve asimetrik profil kiralitesi canlı **Tekla 2025 & 2026 3D solid köşe koordinatları** üzerinde doğrulanmıştır (detaylı ispat: [docs/TEKLA_ANGLES_SPEC.md](docs/TEKLA_ANGLES_SPEC.md)):
@@ -103,3 +116,9 @@ python run.py
 
 ## Lisans
 Bu proje **MIT Lisansı** altında lisanslanmıştır — detaylar için [LICENSE](LICENSE) ve [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) dosyalarına bakınız.
+
+---
+
+## ADLMedia Tekla Araçları
+- [**TeklaDowngrader**](https://github.com/ADLMedia/TeklaDowngrader) — Yeni sürüm Tekla Structures modellerini (2016–2026+) Tekla Structures 19.0 biçimine dönüştüren Windows masaüstü uygulaması.
+- [**Lyta**](https://github.com/ADLMedia/Lyta) — Tekla NC dosyalarını ProNest ve DXF tabanlı nesting yazılımları için dönüştüren araç.

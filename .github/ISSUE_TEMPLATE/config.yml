@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Kullanıcı Kılavuzu (USER_GUIDE.md)
+    url: https://github.com/ADLMedia/FerroCore/blob/main/docs/USER_GUIDE.md
+    about: Kurulum, Tekla şablonları, stok düşümü ve atölye kesim föyü kullanım rehberi
+  - name: Tekla 3D Kesim Açısı Spesifikasyonu (TEKLA_ANGLES_SPEC.md)
+    url: https://github.com/ADLMedia/FerroCore/blob/main/docs/TEKLA_ANGLES_SPEC.md
+    about: Açı işareti, profil kiralitesi ve geri çekme (Δ) hesap kuralları

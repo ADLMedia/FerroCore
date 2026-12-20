@@ -2,7 +2,9 @@
 ; Produces a single zero-dependency Setup.exe for non-technical structural engineers.
 
 #define MyAppName "FerroCore"
-#define MyAppVersion "1.0.0"
+#ifndef MyAppVersion
+  #define MyAppVersion "1.0.0"
+#endif
 #define MyAppPublisher "FerroCore Steel Engineering"
 #define MyAppExeName "FerroCore.exe"
 
