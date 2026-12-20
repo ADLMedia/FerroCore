@@ -1,6 +1,6 @@
 # Third-Party Licenses & Notices
 
-FerroCore itself is licensed under the **MIT License** (see [LICENSE](LICENSE)).
+FerroCore itself is licensed under the **MIT License** (see [LICENSE](../LICENSE)).
 The compiled Windows distribution (`FerroCore.exe` / `FerroCore_Setup_vX.Y.Z.exe`) bundles or interfaces with the following third-party software components (matching `requirements.txt`, `requirements-dev.txt`, and `pyproject.toml`):
 
 | Component | License | Usage in FerroCore | Project / Source |
