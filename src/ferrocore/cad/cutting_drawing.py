@@ -392,13 +392,8 @@ def draw_cross_section(
 
     painter.restore()  # Restore unrotated coordinate frame for crisp upright text!
 
-    # Orientation markers (non-overlapping, strictly checked against available gaps)
+    # Outer dimension lines (H and B / ØD) + Orientation markers (ÜST/ALT/SIRT/AĞIZ) for ALL profiles
     if not compact:
-        f_tag = QFont("Segoe UI")
-        f_tag.setPointSizeF(5.9)
-        f_tag.setBold(True)
-        painter.setFont(f_tag)
-        painter.setPen(QPen(muted))
         title_bottom = rect.top() + title_h + 1.5 * scale_pt
         cap_top = rect.bottom() - lbl_h - 1.5 * scale_pt
         top_gap = vis_top - title_bottom
@@ -406,62 +401,146 @@ def draw_cross_section(
         left_avail = vis_left - rect.left() - 2.0 * scale_pt
         right_avail = rect.right() - vis_right - 2.0 * scale_pt
 
+        # 1. Orientation labels (consistent across ALL profile families)
+        f_tag = QFont("Segoe UI")
+        f_tag.setPointSizeF(5.8)
+        f_tag.setBold(True)
+        painter.setFont(f_tag)
+        painter.setPen(QPen(muted))
+
+        top_lbl = ""
+        bot_lbl = ""
+        left_lbl = ""
+        right_lbl = ""
         if top_view:
-            # In TRUE ÜST GÖRÜNÜŞ: -Z (SIRT) is TOP, +Z (AĞIZ) is BOTTOM, -Y (ALT) is LEFT, +Y (ÜST) is RIGHT
+            # TRUE ÜST GÖRÜNÜŞ: -Z (SIRT) UP, +Z (AĞIZ) DOWN, -Y (ALT) LEFT, +Y (ÜST) RIGHT
             if fam in ("U", "L", "C"):
-                if top_gap >= 9.0 * scale_pt:
-                    painter.drawText(
-                        QRectF(rect.left(), vis_top - 10.5 * scale_pt, rect.width(), 9.5 * scale_pt),
-                        Qt.AlignmentFlag.AlignCenter,
-                        "SIRT",
-                    )
-                if bot_gap >= 9.0 * scale_pt:
-                    painter.drawText(
-                        QRectF(rect.left(), vis_bot + 1.2 * scale_pt, rect.width(), 9.5 * scale_pt),
-                        Qt.AlignmentFlag.AlignCenter,
-                        "AĞIZ",
-                    )
-            if fam == "L" and print_mode:
-                if left_avail >= 12.0 * scale_pt:
-                    painter.drawText(
-                        QRectF(rect.left() + 1.0 * scale_pt, cy - 5.0 * scale_pt, left_avail, 10.0 * scale_pt),
-                        Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
-                        "ALT",
-                    )
-                if right_avail >= 12.0 * scale_pt:
-                    painter.drawText(
-                        QRectF(vis_right + 2.0 * scale_pt, cy - 5.0 * scale_pt, right_avail, 10.0 * scale_pt),
-                        Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-                        "ÜST",
-                    )
+                top_lbl, bot_lbl = "SIRT", "AĞIZ"
+            left_lbl, right_lbl = "ALT", "ÜST"
         else:
-            # In YAN GÖRÜNÜŞ: +Y (ÜST) is TOP, -Y (ALT) is BOTTOM, -Z (SIRT) is LEFT, +Z (AĞIZ) is RIGHT
-            if fam in ("I", "U", "C", "T"):
-                if top_gap >= 9.5 * scale_pt:
-                    painter.drawText(
-                        QRectF(rect.left(), vis_top - 10.5 * scale_pt, rect.width(), 9.5 * scale_pt),
-                        Qt.AlignmentFlag.AlignCenter,
-                        "ÜST BAŞLIK",
-                    )
-                if bot_gap >= 9.5 * scale_pt:
-                    painter.drawText(
-                        QRectF(rect.left(), vis_bot + 1.2 * scale_pt, rect.width(), 9.5 * scale_pt),
-                        Qt.AlignmentFlag.AlignCenter,
-                        "ALT BAŞLIK",
-                    )
-            if fam in ("U", "L") and print_mode:
-                if left_avail >= 12.0 * scale_pt:
-                    painter.drawText(
-                        QRectF(rect.left() + 1.0 * scale_pt, cy - 5.0 * scale_pt, left_avail, 10.0 * scale_pt),
-                        Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
-                        "SIRT",
-                    )
-                if right_avail >= 12.0 * scale_pt:
-                    painter.drawText(
-                        QRectF(vis_right + 2.0 * scale_pt, cy - 5.0 * scale_pt, right_avail, 10.0 * scale_pt),
-                        Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-                        "AĞIZ",
-                    )
+            # YAN GÖRÜNÜŞ: +Y (ÜST) UP, -Y (ALT) DOWN, -Z (SIRT) LEFT, +Z (AĞIZ) RIGHT
+            if fam in ("I", "U", "C"):
+                top_lbl, bot_lbl = "ÜST BAŞLIK", "ALT BAŞLIK"
+            elif fam == "T":
+                top_lbl, bot_lbl = "ÜST BAŞLIK", "ALT"
+            else:
+                top_lbl, bot_lbl = "ÜST", "ALT"
+            if fam in ("U", "L", "C"):
+                left_lbl, right_lbl = "SIRT", "AĞIZ"
+
+        has_top_lbl = False
+        has_bot_lbl = False
+        if top_lbl and top_gap >= 9.0 * scale_pt:
+            painter.drawText(
+                QRectF(rect.left(), vis_top - 10.2 * scale_pt, rect.width(), 9.2 * scale_pt),
+                Qt.AlignmentFlag.AlignCenter,
+                top_lbl,
+            )
+            has_top_lbl = True
+        if bot_lbl and bot_gap >= 9.0 * scale_pt:
+            painter.drawText(
+                QRectF(rect.left(), vis_bot + 1.0 * scale_pt, rect.width(), 9.2 * scale_pt),
+                Qt.AlignmentFlag.AlignCenter,
+                bot_lbl,
+            )
+            has_bot_lbl = True
+
+        # 2. Outer CAD dimensions on the cross-section (vis_h_mm on LEFT, vis_w_mm on BOTTOM or TOP)
+        vis_w_mm = h if top_view else b
+        vis_h_mm = b if top_view else h
+        dim_col = QColor("#334155" if print_mode or not dark else "#CBD5E1")
+        dim_pen = QPen(dim_col, max(0.65, 0.72 * scale_pt))
+        f_dim = QFont("Segoe UI")
+        f_dim.setPointSizeF(6.3)
+        f_dim.setBold(True)
+        ah = 3.2 * scale_pt
+        aw = 1.6 * scale_pt
+
+        def _draw_v_dim(x_line: float, y1: float, y2: float, text: str) -> None:
+            painter.save()
+            painter.setPen(dim_pen)
+            # Extension lines from vis_left
+            painter.drawLine(QPointF(vis_left - 1.5 * scale_pt, y1), QPointF(x_line - 1.8 * scale_pt, y1))
+            painter.drawLine(QPointF(vis_left - 1.5 * scale_pt, y2), QPointF(x_line - 1.8 * scale_pt, y2))
+            painter.drawLine(QPointF(x_line, y1), QPointF(x_line, y2))
+            painter.setBrush(QBrush(dim_col))
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.drawPolygon(QPolygonF([QPointF(x_line, y1), QPointF(x_line - aw, y1 + ah), QPointF(x_line + aw, y1 + ah)]))
+            painter.drawPolygon(QPolygonF([QPointF(x_line, y2), QPointF(x_line - aw, y2 - ah), QPointF(x_line + aw, y2 - ah)]))
+            painter.setFont(f_dim)
+            painter.setPen(QPen(dim_col))
+            painter.translate(x_line - 2.2 * scale_pt, (y1 + y2) / 2.0)
+            painter.rotate(-90.0)
+            painter.drawText(
+                QRectF(-26.0 * scale_pt, -8.5 * scale_pt, 52.0 * scale_pt, 8.5 * scale_pt),
+                Qt.AlignmentFlag.AlignCenter,
+                text,
+            )
+            painter.restore()
+
+        def _draw_h_dim(y_line: float, x1: float, x2: float, text: str, *, below: bool = True, skip_lbl: bool = False) -> None:
+            painter.save()
+            painter.setPen(dim_pen)
+            if skip_lbl:
+                ext_start = (y_line - 3.2 * scale_pt) if below else (y_line + 3.2 * scale_pt)
+            else:
+                ext_start = (vis_bot + 1.5 * scale_pt) if below else (vis_top - 1.5 * scale_pt)
+            ext_end = (y_line + 1.8 * scale_pt) if below else (y_line - 1.8 * scale_pt)
+            painter.drawLine(QPointF(x1, ext_start), QPointF(x1, ext_end))
+            painter.drawLine(QPointF(x2, ext_start), QPointF(x2, ext_end))
+            painter.drawLine(QPointF(x1, y_line), QPointF(x2, y_line))
+            painter.setBrush(QBrush(dim_col))
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.drawPolygon(QPolygonF([QPointF(x1, y_line), QPointF(x1 + ah, y_line - aw), QPointF(x1 + ah, y_line + aw)]))
+            painter.drawPolygon(QPolygonF([QPointF(x2, y_line), QPointF(x2 - ah, y_line - aw), QPointF(x2 - ah, y_line + aw)]))
+            painter.setFont(f_dim)
+            painter.setPen(QPen(dim_col))
+            ty = (y_line + 0.6 * scale_pt) if below else (y_line - 9.0 * scale_pt)
+            painter.drawText(
+                QRectF(min(x1, x2) - 10.0 * scale_pt, ty, abs(x2 - x1) + 20.0 * scale_pt, 8.8 * scale_pt),
+                Qt.AlignmentFlag.AlignCenter,
+                text,
+            )
+            painter.restore()
+
+        has_left_vdim = False
+        if fam in ("CHS", "ROUND"):
+            d_txt = f"Ø{_fmt_t(geom.h)}"
+            if left_avail >= 14.0 * scale_pt and (vis_bot - vis_top) >= 12.0 * scale_pt:
+                _draw_v_dim(vis_left - 5.2 * scale_pt, vis_top, vis_bot, d_txt)
+                has_left_vdim = True
+        else:
+            if left_avail >= 14.0 * scale_pt and (vis_bot - vis_top) >= 12.0 * scale_pt:
+                _draw_v_dim(vis_left - 5.2 * scale_pt, vis_top, vis_bot, _fmt_t(vis_h_mm))
+                has_left_vdim = True
+
+            # Horizontal outer dimension: prefer bottom below bottom label, else top above top label
+            bot_dim_y = vis_bot + (14.2 * scale_pt if has_bot_lbl else 5.2 * scale_pt)
+            top_dim_y = vis_top - (14.2 * scale_pt if has_top_lbl else 5.2 * scale_pt)
+            if (vis_right - vis_left) >= 10.0 * scale_pt:
+                if bot_dim_y + 9.2 * scale_pt <= cap_top:
+                    _draw_h_dim(bot_dim_y, vis_left, vis_right, _fmt_t(vis_w_mm), below=True, skip_lbl=has_bot_lbl)
+                elif top_dim_y - 9.2 * scale_pt >= title_bottom:
+                    _draw_h_dim(top_dim_y, vis_left, vis_right, _fmt_t(vis_w_mm), below=False, skip_lbl=has_top_lbl)
+
+        # 3. Left / Right orientation tags (placed cleanly outside any vertical dimension line)
+        painter.setFont(f_tag)
+        painter.setPen(QPen(muted))
+        if left_lbl:
+            left_x_end = (vis_left - 18.5 * scale_pt) if has_left_vdim else (vis_left - 3.0 * scale_pt)
+            avail_l = left_x_end - (rect.left() + 1.0 * scale_pt)
+            if avail_l >= 10.0 * scale_pt:
+                painter.drawText(
+                    QRectF(rect.left() + 1.0 * scale_pt, cy - 5.0 * scale_pt, avail_l, 10.0 * scale_pt),
+                    Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
+                    left_lbl,
+                )
+        if right_lbl and right_avail >= 10.0 * scale_pt:
+            painter.drawText(
+                QRectF(vis_right + 3.0 * scale_pt, cy - 5.0 * scale_pt, right_avail, 10.0 * scale_pt),
+                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                right_lbl,
+            )
 
     # Bottom concise dimension + real thickness caption
     f_lbl = QFont("Segoe UI")
@@ -758,24 +837,33 @@ def _draw_single_elevation(
             painter.drawLine(QPointF(x_l, y_b - wt_px), QPointF(x_r, y_b - wt_px))
     painter.restore()
 
-    # For asymmetric U / L / C in TRUE ÜST GÖRÜNÜŞ, label SIRT (-Z, TOP) and AĞIZ (+Z, BOTTOM)
-    if top_view and geom.family in ("U", "L", "C") and not compact:
-        f_orient = QFont("Segoe UI")
-        f_orient.setPointSizeF(5.8)
-        f_orient.setBold(True)
-        painter.setFont(f_orient)
-        painter.setPen(QPen(muted))
-        lbl_w = max(14.0 * scale_pt, pad_x - 4.0 * scale_pt)
-        painter.drawText(
-            QRectF(rect.left() + 1.0 * scale_pt, y_t - 1.0 * scale_pt, lbl_w, 10.0 * scale_pt),
-            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop,
-            "SIRT",
-        )
-        painter.drawText(
-            QRectF(rect.left() + 1.0 * scale_pt, y_b - 9.0 * scale_pt, lbl_w, 10.0 * scale_pt),
-            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignBottom,
-            "AĞIZ",
-        )
+    # Orientation edge labels on the elevation view for EVERY profile
+    if not compact:
+        elev_top_lbl = ""
+        elev_bot_lbl = ""
+        if top_view:
+            if geom.family in ("U", "L", "C"):
+                elev_top_lbl, elev_bot_lbl = "SIRT", "AĞIZ"
+        else:
+            elev_top_lbl, elev_bot_lbl = "ÜST", "ALT"
+
+        if elev_top_lbl and elev_bot_lbl:
+            f_orient = QFont("Segoe UI")
+            f_orient.setPointSizeF(5.8)
+            f_orient.setBold(True)
+            painter.setFont(f_orient)
+            painter.setPen(QPen(muted))
+            lbl_w = max(14.0 * scale_pt, pad_x - 4.0 * scale_pt)
+            painter.drawText(
+                QRectF(rect.left() + 1.0 * scale_pt, y_t - 1.0 * scale_pt, lbl_w, 10.0 * scale_pt),
+                Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignTop,
+                elev_top_lbl,
+            )
+            painter.drawText(
+                QRectF(rect.left() + 1.0 * scale_pt, y_b - 9.0 * scale_pt, lbl_w, 10.0 * scale_pt),
+                Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignBottom,
+                elev_bot_lbl,
+            )
 
     # ISO 128-40 Section Cut Line (A ----->|) in clean Dark Engineering Blue right at center of clear span
     if show_sec_cut:
@@ -901,8 +989,8 @@ def _draw_synchronized_view_pair(
         cap_h = 13.5 * scale_pt
         top_band = 36.0 * scale_pt
         bot_band = 36.0 * scale_pt
-        sec_margin_x = 28.0 * scale_pt
-        max_bar_cap = 82.0 * scale_pt
+        sec_margin_x = 76.0 * scale_pt
+        max_bar_cap = 76.0 * scale_pt
 
     avail_h = max(18.0 * scale_pt, elev_rect.height() - title_h - cap_h - top_band - bot_band)
     bar_h_max = min(avail_h, max_bar_cap)

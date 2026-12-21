@@ -2,6 +2,14 @@
 
 Bu dosya **FerroCore** projesindeki tüm önemli değişiklikleri [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) ve [Semantic Versioning](https://semver.org/) standartlarına uygun olarak belgeler.
 
+## [1.1.1] - 2026-12-21
+
+### İyileştirmeler (Changed)
+- **2D CAD Kesim Çizimleri — Tüm Profillerde Yön Etiketleri & Kesit Dış Ölçüleri (`cad/cutting_drawing.py`):**
+  - Tüm profil ailelerinde (`IPE`, `HEA/HEB/HEM`, `UPN/UPE`, `L`, `T`, `RHS/SHS/[]`, `CHS/Boru`, `CC`) kesit ve görünüş kenarlarına eksiksiz `ÜST` / `ALT` / `ÜST BAŞLIK` / `ALT BAŞLIK` / `SIRT` / `AĞIZ` yön etiketleri eklendi.
+  - Her kesitin dış ölçüsü (dikey `H`, yatay `B`, boru/yuvarlak kesitlerde `Ø`) teknik resim oklarıyla çakışmadan gösteriliyor.
+- **README Önizleme Görselleri:** Yeni kesit dış ölçüleri ve yön etiketleriyle `docs/images/cutting-card-single.png` ve `docs/images/cutting-card-compound.png` güncellendi.
+
 ## [1.1.0] - 2026-12-20
 
 ### Eklenenler (Added)
@@ -39,5 +47,6 @@ Bu dosya **FerroCore** projesindeki tüm önemli değişiklikleri [Keep a Change
 - **Sürüm Kontrollü SQLite Veritabanı (`data/database.py`):** `%LOCALAPPDATA%\FerroCore\ferrocore.db` üzerinde `schema_migrations` (`v1`), `app_settings`, `warehouse_stock`, `recent_projects`, `export_history` ve `custom_profiles` tabloları.
 - **Tek Tık Windows Kurulum Sihirbazı (`FerroCore_Setup_v1.0.0.exe`):** PyInstaller standalone `FerroCore.exe` (7 çözünürlüklü gömülü Win32 ikonu) + bağımlılıksız Windows GUI kurulum/kaldırma paketi (`installer/FerroCoreSetup.cs` & `installer/ferrocore.iss`).
 
+[1.1.1]: https://github.com/ADLMedia/FerroCore/releases/tag/v1.1.1
 [1.1.0]: https://github.com/ADLMedia/FerroCore/releases/tag/v1.1.0
 [1.0.0]: https://github.com/ADLMedia/FerroCore/releases/tag/v1.0.0
