@@ -23,7 +23,7 @@
 
 ---
 
-## Mühendisler İçin Tek Tık Kurulum (Python Gerekmez)
+##  Tek Tık Kurulum (Python Gerekmez)
 
 Bilgisayarında Python veya herhangi bir kütüphane kurulu olmayan mühendisler için tek dosya kurulum paketi hazırdır:
 
