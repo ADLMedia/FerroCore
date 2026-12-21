@@ -22,7 +22,7 @@
 
 ---
 
-## One-Click Installer for Engineers (No Python Required)
+## One-Click Installer (No Python Required)
 
 A standalone, zero-dependency Windows installer is ready for structural engineers — no Python or third-party libraries needed:
 
