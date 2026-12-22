@@ -31,13 +31,13 @@ from ferrocore.core.models import (
 )
 from ferrocore.data.stock_repository import BaseStockRepository
 
-_RE_SOLID_D = re.compile(r"^[Dd]\s*\d+(?:[.,]\d+)?$")
-_RE_NUT_M = re.compile(r"(?:NUT|SOMUN)[-_ ]?(M\s*\d+(?:[.,]\d+)?)", re.IGNORECASE)
+_RE_SOLID_D = re.compile(r"^(?:[Dd]|RD|RUND)\s*\d+(?:[.,]\d+)?$", re.IGNORECASE)
+_RE_NUT_M = re.compile(r"(?:NUT|SOMUN|MUTTER)[-_ ]?(M\s*\d+(?:[.,]\d+)?)", re.IGNORECASE)
 _RE_PLATE_PREFIX = re.compile(
-    r"^(?:BLL|PLL|PL|BL|PLT|SAC|LEVHA)[\s-]*(\d+(?:[.,]\d+)?)", re.IGNORECASE
+    r"^(?:BLECH|PLATE|BLL|PLL|PLT|PL|BL|SAC|LEVHA)[\s-]*(\d+(?:[.,]\d+)?)", re.IGNORECASE
 )
 _RE_GENERIC_PLATE = re.compile(
-    r"^(?:BLL|PLL|PL|BL|PLT|SAC|LEVHA)(?:[\d\s*xX-]|$)", re.IGNORECASE
+    r"^(?:BLECH|PLATE|BLL|PLL|PLT|PL|BL|SAC|LEVHA)(?:[\d\s*xX-]|$)", re.IGNORECASE
 )
 
 

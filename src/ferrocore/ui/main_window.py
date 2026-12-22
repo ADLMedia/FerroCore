@@ -8,8 +8,8 @@ from pathlib import Path
 import shutil
 from typing import Optional
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QBrush, QColor, QFont, QIcon, QPalette, QPixmap
+from PySide6.QtCore import Qt, QThread, QUrl, Signal
+from PySide6.QtGui import QBrush, QColor, QDesktopServices, QFont, QIcon, QPalette, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QApplication,
@@ -71,7 +71,9 @@ from ferrocore.core.models import (
 from ferrocore.core.parser import create_sample_dataset, parse_tmetraj
 from ferrocore.data.stock_repository import BaseStockRepository, create_stock_repository
 from ferrocore import APP_NAME, __version__
+from ferrocore.core.updater import GITHUB_REPO, LATEST_RELEASE_WEB, UpdateCheckResult, check_for_updates
 from ferrocore.data.database import FerroCoreDatabase
+from ferrocore.i18n import LANG_LABELS, SUPPORTED_LANGS, t
 from ferrocore.paths import get_branding_dir, get_resource_path
 from ferrocore.ui.panel_dialog import PanelRenameDialog
 from ferrocore.tekla.integrator import install_tekla_integration
@@ -660,6 +662,20 @@ class TeklaSessionDialog(QDialog):
         self.accept()
 
 
+class _UpdateCheckWorker(QThread):
+    """Non-blocking background worker to check GitHub Releases for newer versions."""
+
+    finished_check = Signal(object)
+
+    def __init__(self, current_version: str, parent=None) -> None:
+        super().__init__(parent)
+        self._current_version = current_version
+
+    def run(self) -> None:
+        res = check_for_updates(self._current_version)
+        self.finished_check.emit(res)
+
+
 class MainWindow(QMainWindow):
     """Modern sidebar-driven steel estimation & cutting-list studio with inspectors on every page."""
 
@@ -678,8 +694,11 @@ class MainWindow(QMainWindow):
 
         self.db: FerroCoreDatabase = db if db is not None else FerroCoreDatabase()
         self.is_dark_mode: bool = bool(self.db.get_setting("dark_mode", False))
+        self.ui_lang, self.report_lang = self.db.load_languages()
         self.rules = self.db.load_rules()
         self.company_profile: CompanyProfile = self.db.load_company_profile()
+        self._update_worker: Optional[_UpdateCheckWorker] = None
+        self._latest_download_url: str = LATEST_RELEASE_WEB
         self.stock_repo: BaseStockRepository = create_stock_repository(persistent=False)
         self.filters = FilterCriteria()
         self.dataset: TeklaDataset = create_sample_dataset()
@@ -764,22 +783,24 @@ class MainWindow(QMainWindow):
             kpi_row.addWidget(c, 1)
         rlay.addLayout(kpi_row)
 
-        # Stacked Pages (0..7)
+        # Stacked Pages (0..8)
         self.stack = QStackedWidget()
         self.stack.addWidget(self._build_page_metraj())     # 0
         self.stack.addWidget(self._build_page_stock())      # 1
         self.stack.addWidget(self._build_page_plates())     # 2
         self.stack.addWidget(self._build_page_fasteners())  # 3
-        self.stack.addWidget(self._build_page_cutting())    # 4 (NEW!)
+        self.stack.addWidget(self._build_page_cutting())    # 4
         self.stack.addWidget(self._build_page_cost())       # 5
         self.stack.addWidget(self._build_page_raw())        # 6
         self.stack.addWidget(self._build_page_settings())   # 7
+        self.stack.addWidget(self._build_page_about())      # 8
         rlay.addWidget(self.stack, 1)
 
         outer.addWidget(right, 1)
 
         self.status_bar = QStatusBar()
         self.setStatusBar(self.status_bar)
+        self._apply_ui_language()
 
     def _build_sidebar(self) -> QFrame:
         sb = QFrame()
@@ -789,15 +810,34 @@ class MainWindow(QMainWindow):
         lay.setContentsMargins(14, 16, 14, 14)
         lay.setSpacing(10)
 
+        brand_row = QHBoxLayout()
+        brand_row.setSpacing(10)
+        lbl_logo = QLabel()
+        lbl_logo.setFixedSize(36, 36)
+        logo_png = get_resource_path("assets", "ferrocore.png")
+        if logo_png.exists():
+            pm = QPixmap(str(logo_png))
+            if not pm.isNull():
+                lbl_logo.setPixmap(
+                    pm.scaled(
+                        34,
+                        34,
+                        Qt.AspectRatioMode.KeepAspectRatio,
+                        Qt.TransformationMode.SmoothTransformation,
+                    )
+                )
+        brand_row.addWidget(lbl_logo)
+
         brand = QVBoxLayout()
         brand.setSpacing(1)
-        lbl_b = QLabel("TEKLA METRAJ")
+        lbl_b = QLabel(f"{APP_NAME}  v{__version__}")
         lbl_b.setObjectName("brandTitle")
-        lbl_s = QLabel("Teklif & Kesim Stüdyosu")
-        lbl_s.setObjectName("brandSub")
+        self.lbl_brand_sub = QLabel(t("brand_sub", self.ui_lang))
+        self.lbl_brand_sub.setObjectName("brandSub")
         brand.addWidget(lbl_b)
-        brand.addWidget(lbl_s)
-        lay.addLayout(brand)
+        brand.addWidget(self.lbl_brand_sub)
+        brand_row.addLayout(brand, 1)
+        lay.addLayout(brand_row)
 
         # Active Project Card (TITLE2 = Proje, TITLE1 = Aşama / İçerik)
         pcard = QFrame()
@@ -805,7 +845,7 @@ class MainWindow(QMainWindow):
         pl = QVBoxLayout(pcard)
         pl.setContentsMargins(10, 9, 10, 9)
         pl.setSpacing(2)
-        self.lbl_side_proj = QLabel("Proje Yüklenmedi")
+        self.lbl_side_proj = QLabel(t("no_project", self.ui_lang))
         self.lbl_side_proj.setObjectName("projName")
         self.lbl_side_proj.setWordWrap(True)
         self.lbl_side_stage = QLabel("")
@@ -819,15 +859,15 @@ class MainWindow(QMainWindow):
         pl.addWidget(self.lbl_side_meta)
         lay.addWidget(pcard)
 
-        btn_tekla = QPushButton("Tekla'dan Çek (Canlı API)")
-        btn_tekla.setObjectName("sideActionBtn")
-        btn_tekla.clicked.connect(self._on_pull_from_tekla)
-        lay.addWidget(btn_tekla)
+        self.btn_side_tekla = QPushButton(t("btn_pull_tekla", self.ui_lang))
+        self.btn_side_tekla.setObjectName("sideActionBtn")
+        self.btn_side_tekla.clicked.connect(self._on_pull_from_tekla)
+        lay.addWidget(self.btn_side_tekla)
 
-        btn_open = QPushButton("Rapor Aç (.tmetraj)")
-        btn_open.setObjectName("sideActionBtn")
-        btn_open.clicked.connect(self._on_open_report)
-        lay.addWidget(btn_open)
+        self.btn_side_open = QPushButton(t("btn_open_report", self.ui_lang))
+        self.btn_side_open.setObjectName("sideActionBtn")
+        self.btn_side_open.clicked.connect(self._on_open_report)
+        lay.addWidget(self.btn_side_open)
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
@@ -836,23 +876,15 @@ class MainWindow(QMainWindow):
 
         self.nav_group = QButtonGroup(self)
         self.nav_group.setExclusive(True)
-        nav_items = [
-            (0, "Metraj Özeti", "Çelik profil, aşık ve plaka sipariş metrajı"),
-            (1, "Stok Düşümü", "Eldeki profil, sac ve gijon stoğunu hızlıca düşün"),
-            (2, "Plakalar", "Kalınlık ve kalite bazlı plaka ağırlıkları ve sac stoğu"),
-            (3, "Bağlantı Elemanları", "Cıvata, somun, pul ve gijon (1m boy + kesim) tek tabloda"),
-            (4, "Kesim Listesi", "Açılı ve düz (açısız) kesim ayrımı, uç açıları ve testere listesi"),
-            (5, "Maliyet && Boya", "Boya yüzey alanı (m²) ve opsiyonel birim fiyat hesabı"),
-            (6, "Ham Parça Listesi", "Filtrelenmiş Tekla parça kayıtları denetim listesi"),
-            (7, "Ayarlar", "Mühendislik kuralları, ticari boy önekleri ve görünüm"),
-        ]
         self._page_meta: dict[int, tuple[str, str]] = {}
         self.nav_buttons: list[QPushButton] = []
 
         nav_box = QVBoxLayout()
         nav_box.setContentsMargins(0, 0, 0, 0)
         nav_box.setSpacing(2)
-        for idx, label, sub in nav_items:
+        for idx in range(9):
+            label = t(f"nav_{idx}_title", self.ui_lang)
+            sub = t(f"nav_{idx}_sub", self.ui_lang)
             btn = QPushButton(label)
             btn.setObjectName("navBtn")
             btn.setCheckable(True)
@@ -867,20 +899,20 @@ class MainWindow(QMainWindow):
 
         lay.addStretch(1)
 
-        btn_panel_pdf = QPushButton("Panel Listesi PDF")
-        btn_panel_pdf.setObjectName("sideActionBtn")
-        btn_panel_pdf.clicked.connect(self._on_export_panel_pdf)
-        lay.addWidget(btn_panel_pdf)
+        self.btn_side_panel_pdf = QPushButton(t("btn_panel_pdf", self.ui_lang))
+        self.btn_side_panel_pdf.setObjectName("sideActionBtn")
+        self.btn_side_panel_pdf.clicked.connect(self._on_export_panel_pdf)
+        lay.addWidget(self.btn_side_panel_pdf)
 
-        btn_cut_pdf = QPushButton("Kesim Föyü PDF")
-        btn_cut_pdf.setObjectName("cutExportCta")
-        btn_cut_pdf.clicked.connect(self._on_export_cutting_pdf)
-        lay.addWidget(btn_cut_pdf)
+        self.btn_side_cut_pdf = QPushButton(t("btn_cutting_pdf", self.ui_lang))
+        self.btn_side_cut_pdf.setObjectName("cutExportCta")
+        self.btn_side_cut_pdf.clicked.connect(self._on_export_cutting_pdf)
+        lay.addWidget(self.btn_side_cut_pdf)
 
-        btn_excel = QPushButton("Excel Teklifi Oluştur")
-        btn_excel.setObjectName("exportCta")
-        btn_excel.clicked.connect(self._on_export_excel)
-        lay.addWidget(btn_excel)
+        self.btn_side_excel = QPushButton(t("btn_excel_export", self.ui_lang))
+        self.btn_side_excel.setObjectName("exportCta")
+        self.btn_side_excel.clicked.connect(self._on_export_excel)
+        lay.addWidget(self.btn_side_excel)
 
         return sb
 
@@ -1818,6 +1850,53 @@ class MainWindow(QMainWindow):
         lay.setContentsMargins(0, 0, 8, 12)
         lay.setSpacing(16)
 
+        # --- Card 0: Dil, Rapor Dili & Çelik Normu ---
+        lang_card = QFrame()
+        lang_card.setObjectName("panelCard")
+        lang_card.setMaximumWidth(780)
+        lform = QFormLayout(lang_card)
+        lform.setContentsMargins(22, 18, 22, 18)
+        lform.setSpacing(10)
+
+        self.lbl_set_lang_hdr = QLabel(t("set_lang_hdr", self.ui_lang))
+        self.lbl_set_lang_hdr.setObjectName("sectionTitle")
+        lform.addRow(self.lbl_set_lang_hdr)
+
+        self.lbl_set_lang_sub = QLabel(t("set_lang_sub", self.ui_lang))
+        self.lbl_set_lang_sub.setObjectName("mutedLabel")
+        self.lbl_set_lang_sub.setWordWrap(True)
+        lform.addRow(self.lbl_set_lang_sub)
+
+        self.cmb_ui_lang = QComboBox()
+        self.cmb_rep_lang = QComboBox()
+        for code in SUPPORTED_LANGS:
+            self.cmb_ui_lang.addItem(LANG_LABELS[code], code)
+            self.cmb_rep_lang.addItem(LANG_LABELS[code], code)
+        self.cmb_ui_lang.setCurrentIndex(max(0, self.cmb_ui_lang.findData(self.ui_lang)))
+        self.cmb_rep_lang.setCurrentIndex(max(0, self.cmb_rep_lang.findData(self.report_lang)))
+
+        self.cmb_norm_preset = QComboBox()
+        self.cmb_norm_preset.addItem("EN / TR (IPE, HEA/B/M, UPN, RHS, [] — 12m / 6m)", "EN_TR")
+        self.cmb_norm_preset.addItem("DIN / DE (IPE, HEA/B/M, IPB, UPN, QRO, RO — 12m / 6m)", "DIN_DE")
+        self.cmb_norm_preset.addItem("BS / UK (UB, UC, PFC, SHS, RHS, CHS, RSA — 12m / 6m)", "BS_UK")
+        self.cmb_norm_preset.addItem("AISC / US (W, WT, HSS, MC, PIPE, L — 12.2m / 6.1m)", "AISC_US")
+        self.cmb_norm_preset.setCurrentIndex(max(0, self.cmb_norm_preset.findData(self.rules.norm_preset)))
+
+        lform.addRow(t("lbl_ui_lang", self.ui_lang), self.cmb_ui_lang)
+        lform.addRow(t("lbl_rep_lang", self.ui_lang), self.cmb_rep_lang)
+        lform.addRow(t("lbl_norm", self.ui_lang), self.cmb_norm_preset)
+
+        lang_btn_row = QHBoxLayout()
+        self.btn_save_lang = QPushButton(t("btn_save_lang", self.ui_lang))
+        self.btn_save_lang.setObjectName("primaryBtn")
+        self.btn_save_lang.setFixedWidth(250)
+        self.btn_save_lang.clicked.connect(self._on_apply_language_settings)
+        lang_btn_row.addWidget(self.btn_save_lang)
+        lang_btn_row.addStretch(1)
+        lform.addRow("", lang_btn_row)
+
+        lay.addWidget(lang_card)
+
         # --- Card 1: Şirket Bilgileri, Logo & İmza ---
         comp_card = QFrame()
         comp_card.setObjectName("panelCard")
@@ -1970,6 +2049,134 @@ class MainWindow(QMainWindow):
         form.addRow("", lbl_db)
 
         lay.addWidget(card)
+        lay.addStretch(1)
+        scroll.setWidget(inner)
+        outer.addWidget(scroll)
+        return page
+
+    # =========================================================================
+    # Page 8: Hakkında & Güncelleme (About & GitHub Update Checker)
+    # =========================================================================
+
+    def _build_page_about(self) -> QWidget:
+        page = QWidget()
+        outer = QVBoxLayout(page)
+        outer.setContentsMargins(0, 0, 0, 0)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        inner = QWidget()
+        lay = QVBoxLayout(inner)
+        lay.setContentsMargins(0, 0, 8, 12)
+        lay.setSpacing(16)
+
+        # --- Card 1: Product Identity & Logo ---
+        hero = QFrame()
+        hero.setObjectName("panelCard")
+        hero.setMaximumWidth(780)
+        hlay = QHBoxLayout(hero)
+        hlay.setContentsMargins(24, 22, 24, 22)
+        hlay.setSpacing(18)
+
+        lbl_big_logo = QLabel()
+        lbl_big_logo.setFixedSize(72, 72)
+        logo_png = get_resource_path("assets", "ferrocore.png")
+        if logo_png.exists():
+            pm = QPixmap(str(logo_png))
+            if not pm.isNull():
+                lbl_big_logo.setPixmap(
+                    pm.scaled(
+                        68,
+                        68,
+                        Qt.AspectRatioMode.KeepAspectRatio,
+                        Qt.TransformationMode.SmoothTransformation,
+                    )
+                )
+        hlay.addWidget(lbl_big_logo, 0, Qt.AlignmentFlag.AlignTop)
+
+        info_col = QVBoxLayout()
+        info_col.setSpacing(6)
+        lbl_name = QLabel(f"{APP_NAME}  v{__version__}")
+        lbl_name.setObjectName("pageTitle")
+        self.lbl_about_desc = QLabel(t("about_desc", self.ui_lang))
+        self.lbl_about_desc.setObjectName("pageSub")
+        self.lbl_about_desc.setWordWrap(True)
+        lbl_meta = QLabel(f"MIT License  •  ADLMedia  •  github.com/{GITHUB_REPO}")
+        lbl_meta.setObjectName("mutedLabel")
+        info_col.addWidget(lbl_name)
+        info_col.addWidget(self.lbl_about_desc)
+        info_col.addWidget(lbl_meta)
+
+        link_row = QHBoxLayout()
+        link_row.setSpacing(8)
+        for btn_lbl, url in (
+            ("GitHub", f"https://github.com/{GITHUB_REPO}"),
+            ("Releases", LATEST_RELEASE_WEB),
+            ("Issues / Bug Report", f"https://github.com/{GITHUB_REPO}/issues"),
+        ):
+            b = QPushButton(btn_lbl)
+            b.clicked.connect(lambda _c=False, u=url: QDesktopServices.openUrl(QUrl(u)))
+            link_row.addWidget(b)
+        link_row.addStretch(1)
+        info_col.addLayout(link_row)
+        hlay.addLayout(info_col, 1)
+        lay.addWidget(hero)
+
+        # --- Card 2: GitHub Update Checker ---
+        upd_card = QFrame()
+        upd_card.setObjectName("panelCard")
+        upd_card.setMaximumWidth(780)
+        ulay = QVBoxLayout(upd_card)
+        ulay.setContentsMargins(24, 18, 24, 18)
+        ulay.setSpacing(10)
+
+        self.lbl_upd_hdr = QLabel(t("upd_hdr", self.ui_lang))
+        self.lbl_upd_hdr.setObjectName("sectionTitle")
+        ulay.addWidget(self.lbl_upd_hdr)
+
+        self.lbl_upd_status = QLabel(f"FerroCore v{__version__}")
+        self.lbl_upd_status.setWordWrap(True)
+        ulay.addWidget(self.lbl_upd_status)
+
+        ubtn_row = QHBoxLayout()
+        ubtn_row.setSpacing(10)
+        self.btn_check_updates = QPushButton(t("upd_btn_check", self.ui_lang))
+        self.btn_check_updates.setObjectName("primaryBtn")
+        self.btn_check_updates.setFixedWidth(200)
+        self.btn_check_updates.clicked.connect(self._on_check_updates)
+        ubtn_row.addWidget(self.btn_check_updates)
+
+        self.btn_download_update = QPushButton(t("upd_btn_download", self.ui_lang))
+        self.btn_download_update.setVisible(False)
+        self.btn_download_update.clicked.connect(
+            lambda: QDesktopServices.openUrl(QUrl(self._latest_download_url))
+        )
+        ubtn_row.addWidget(self.btn_download_update)
+        ubtn_row.addStretch(1)
+        ulay.addLayout(ubtn_row)
+        lay.addWidget(upd_card)
+
+        # --- Card 3: System & Environment Diagnostics ---
+        diag_card = QFrame()
+        diag_card.setObjectName("panelCard")
+        diag_card.setMaximumWidth(780)
+        dform = QFormLayout(diag_card)
+        dform.setContentsMargins(24, 18, 24, 18)
+        dform.setSpacing(8)
+
+        self.lbl_diag_ver = QLabel(f"v{__version__}")
+        self.lbl_diag_lang = QLabel(f"UI: {self.ui_lang.upper()}  |  Report: {self.report_lang.upper()}")
+        self.lbl_diag_norm = QLabel(self.rules.norm_preset)
+        self.lbl_diag_db = QLabel(f"SQLite v{self.db.get_schema_version()} — {self.db.db_path}")
+        self.lbl_diag_db.setWordWrap(True)
+
+        dform.addRow("Version:", self.lbl_diag_ver)
+        dform.addRow("Languages:", self.lbl_diag_lang)
+        dform.addRow("Steel Norm:", self.lbl_diag_norm)
+        dform.addRow("Database:", self.lbl_diag_db)
+        lay.addWidget(diag_card)
+
         lay.addStretch(1)
         scroll.setWidget(inner)
         outer.addWidget(scroll)
@@ -3317,6 +3524,90 @@ class MainWindow(QMainWindow):
             return
         self.status_bar.showMessage("Şirket bilgileri, logo ve imza ayarları kaydedildi.", 5000)
 
+    def _apply_ui_language(self) -> None:
+        """Apply current ui_lang across sidebar, header buttons, settings and about page live."""
+        lc = self.ui_lang
+        self.lbl_brand_sub.setText(t("brand_sub", lc))
+        self.btn_side_tekla.setText(t("btn_pull_tekla", lc))
+        self.btn_side_open.setText(t("btn_open_report", lc))
+        self.btn_side_panel_pdf.setText(t("btn_panel_pdf", lc))
+        self.btn_side_cut_pdf.setText(t("btn_cutting_pdf", lc))
+        self.btn_side_excel.setText(t("btn_excel_export", lc))
+        self.btn_clear_stock.setText(t("btn_reset_stock", lc))
+        self.btn_theme.setText(t("btn_light_theme", lc) if self.is_dark_mode else t("btn_dark_theme", lc))
+        for idx, btn in enumerate(self.nav_buttons):
+            label = t(f"nav_{idx}_title", lc)
+            sub = t(f"nav_{idx}_sub", lc)
+            btn.setText(label)
+            self._page_meta[idx] = (label.replace("&&", "&"), sub)
+        cur_idx = self.stack.currentIndex()
+        title, sub = self._page_meta.get(cur_idx, (APP_NAME, ""))
+        self.lbl_page_title.setText(title)
+        self.lbl_page_sub.setText(sub)
+        if hasattr(self, "lbl_set_lang_hdr"):
+            self.lbl_set_lang_hdr.setText(t("set_lang_hdr", lc))
+            self.lbl_set_lang_sub.setText(t("set_lang_sub", lc))
+            self.btn_save_lang.setText(t("btn_save_lang", lc))
+        if hasattr(self, "lbl_about_desc"):
+            self.lbl_about_desc.setText(t("about_desc", lc))
+            self.lbl_upd_hdr.setText(t("upd_hdr", lc))
+            self.btn_check_updates.setText(t("upd_btn_check", lc))
+            self.btn_download_update.setText(t("upd_btn_download", lc))
+            self.lbl_diag_lang.setText(f"UI: {self.ui_lang.upper()}  |  Report: {self.report_lang.upper()}")
+            self.lbl_diag_norm.setText(self.rules.norm_preset)
+
+    def _on_apply_language_settings(self) -> None:
+        new_ui = self.cmb_ui_lang.currentData() or "tr"
+        new_rep = self.cmb_rep_lang.currentData() or new_ui
+        new_norm = self.cmb_norm_preset.currentData() or "EN_TR"
+
+        self.ui_lang, self.report_lang = self.db.save_languages(new_ui, new_rep)
+        self.rules.norm_preset = new_norm
+        if new_norm == "AISC_US":
+            self.rules.default_other_bar_m = 6.1
+            self.spn_other_bar.setValue(6.1)
+        elif self.rules.default_other_bar_m == 6.1:
+            self.rules.default_other_bar_m = 6.0
+            self.spn_other_bar.setValue(6.0)
+        try:
+            self.db.save_rules(self.rules)
+        except Exception:
+            pass
+
+        # Automatically update deployed Tekla .rpt templates to match report_lang!
+        rep = install_tekla_integration(register_assoc=True, lang=self.report_lang)
+        self._apply_ui_language()
+        self.recalculate_and_refresh()
+        self.status_bar.showMessage(
+            f"UI: {self.ui_lang.upper()} | Report: {self.report_lang.upper()} | Norm: {self.rules.norm_preset} "
+            f"(Tekla RPT: {len(rep.templates_deployed)})",
+            6000,
+        )
+
+    def _on_check_updates(self) -> None:
+        if self._update_worker is not None and self._update_worker.isRunning():
+            return
+        self.btn_check_updates.setEnabled(False)
+        self.btn_download_update.setVisible(False)
+        self.lbl_upd_status.setText(t("upd_checking", self.ui_lang))
+        self._update_worker = _UpdateCheckWorker(__version__, self)
+        self._update_worker.finished_check.connect(self._on_update_check_done)
+        self._update_worker.start()
+
+    def _on_update_check_done(self, res: UpdateCheckResult) -> None:
+        self.btn_check_updates.setEnabled(True)
+        if res.error:
+            self.lbl_upd_status.setText(t("upd_error", self.ui_lang, err=res.error))
+            return
+        if res.update_available:
+            self._latest_download_url = res.setup_download_url or res.release_url
+            self.lbl_upd_status.setText(
+                t("upd_available", self.ui_lang, latest=res.latest_version, cur=res.current_version)
+            )
+            self.btn_download_update.setVisible(True)
+        else:
+            self.lbl_upd_status.setText(t("upd_up_to_date", self.ui_lang, cur=res.current_version))
+
     def _on_apply_settings(self) -> None:
         self.rules.commercial_12m_prefixes = [
             x.strip().upper() for x in self.ed_12m.text().split(",") if x.strip()
@@ -3352,23 +3643,23 @@ class MainWindow(QMainWindow):
         self.recalculate_and_refresh()
 
     def _on_install_tekla_integration(self) -> None:
-        rep = install_tekla_integration(register_assoc=True)
+        rep = install_tekla_integration(register_assoc=True, lang=self.report_lang)
         msg = (
-            f"Tekla Entegrasyonu Güncellendi.\n\n"
-            f"Bulunan Tekla sürümleri: {', '.join(rep.versions_found) or 'Yok'}\n"
-            f"Kurulan şablonlar: {len(rep.templates_deployed)}\n"
-            f"Kurulan makrolar: {len(rep.macros_deployed)}"
+            f"Tekla Integration ({self.report_lang.upper()}).\n\n"
+            f"Tekla versions: {', '.join(rep.versions_found) or 'None'}\n"
+            f"Templates deployed: {len(rep.templates_deployed)}\n"
+            f"Macros deployed: {len(rep.macros_deployed)}"
         )
         if rep.warnings:
-            msg += "\n\nUyarılar:\n" + "\n".join(rep.warnings[:5])
-        QMessageBox.information(self, f"{APP_NAME} — Tekla Entegrasyonu", msg)
+            msg += "\n\nWarnings:\n" + "\n".join(rep.warnings[:5])
+        QMessageBox.information(self, f"{APP_NAME} — Tekla Integration", msg)
 
     def _on_open_report(self) -> None:
         path_str, _ = QFileDialog.getOpenFileName(
             self,
-            "Tekla Metraj / Kesim Raporu Aç",
+            f"{APP_NAME} — {t('btn_open_report', self.ui_lang)}",
             str(Path.home()),
-            "Tekla Metraj Raporu (*.tmetraj);;Tüm Dosyalar (*.*)",
+            "FerroCore Report (*.tmetraj);;All Files (*.*)",
         )
         if path_str:
             self.load_report_file(Path(path_str))
@@ -3435,6 +3726,7 @@ class MainWindow(QMainWindow):
                 self.rules,
                 out_path,
                 company=self.company_profile,
+                lang=self.report_lang,
             )
             self.db.record_export(
                 "TEKLIF_EXCEL",
@@ -3468,6 +3760,7 @@ class MainWindow(QMainWindow):
                 self.cut_result,
                 out_path,
                 company=self.company_profile,
+                lang=self.report_lang,
             )
             self.db.record_export(
                 "KESIM_PDF_GUI",
@@ -3496,6 +3789,7 @@ class MainWindow(QMainWindow):
             panels,
             self.db.load_panel_name_map(),
             project_label=proj_lbl,
+            lang=self.ui_lang,
             parent=self,
         )
         if dlg.exec() != QDialog.DialogCode.Accepted:
@@ -3515,6 +3809,7 @@ class MainWindow(QMainWindow):
                 panel_res,
                 out_path,
                 company=self.company_profile,
+                lang=self.report_lang,
             )
             self.db.record_export(
                 "PANEL_PDF_GUI",

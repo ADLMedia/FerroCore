@@ -14,7 +14,7 @@ template _tmp_tmetraj
     gridyspacing = 1;
     created = "27.11.2026 09:30";
     modified = "27.11.2026 09:30";
-    notes = "Tekla Metraj Studio Ham Veri Sablonu";
+    notes = "FerroCore Tekla Data Template";
 
     header _hdr_main
     {

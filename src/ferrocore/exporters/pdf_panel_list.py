@@ -27,6 +27,7 @@ from ferrocore.core.models import (
     PanelTypeGroup,
     TeklaDataset,
 )
+from ferrocore.i18n import fmt_int, normalize_lang, t
 
 _FONTS_LOADED = False
 
@@ -68,12 +69,14 @@ def export_panel_list_to_pdf(
     out_path: str | Path,
     *,
     company: Optional[CompanyProfile] = None,
+    lang: str = "tr",
 ) -> Path:
     """Export a clean, no-fluff A4 Panel Order List PDF grouped by renamed PNL* profiles."""
     app = QApplication.instance()
     if app is None:
         app = QApplication([])
     _ensure_fonts()
+    lc = normalize_lang(lang)
 
     pdf_path = Path(out_path)
     pdf_path.parent.mkdir(parents=True, exist_ok=True)
@@ -208,7 +211,7 @@ def export_panel_list_to_pdf(
             painter.drawText(
                 QRectF(margin_x + content_w * 0.64, y, content_w * 0.36, mm(6.5)),
                 Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
-                "PANEL LİSTESİ",
+                t("panel_pdf_title", lc),
             )
             f_pg = QFont("Segoe UI", 8.0)
             f_pg.setBold(True)
@@ -217,7 +220,7 @@ def export_panel_list_to_pdf(
             painter.drawText(
                 QRectF(margin_x + content_w * 0.64, y + mm(6.8), content_w * 0.36, mm(5.2)),
                 Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
-                f"Tarih: {date_lbl}   |   Sayfa {page_num} / {total_pages}",
+                f"{t('pdf_date', lc)}: {date_lbl}   |   {t('pdf_page', lc)} {page_num} / {total_pages}",
             )
             y += top_block_h + mm(1.5)
         else:
@@ -228,7 +231,7 @@ def export_panel_list_to_pdf(
             painter.drawText(
                 QRectF(margin_x, y, content_w * 0.60, mm(7.0)),
                 Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-                "PANEL LİSTESİ",
+                t("panel_pdf_title", lc),
             )
             f_pg = QFont("Segoe UI", 8.2)
             f_pg.setBold(True)
@@ -237,7 +240,7 @@ def export_panel_list_to_pdf(
             painter.drawText(
                 QRectF(margin_x + content_w * 0.60, y, content_w * 0.40, mm(7.0)),
                 Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
-                f"Tarih: {date_lbl}   |   Sayfa {page_num} / {total_pages}",
+                f"{t('pdf_date', lc)}: {date_lbl}   |   {t('pdf_page', lc)} {page_num} / {total_pages}",
             )
             y += mm(7.5)
 
@@ -254,14 +257,14 @@ def export_panel_list_to_pdf(
         painter.drawText(
             QRectF(margin_x, y, content_w * (0.60 if stage_lbl else 1.0), mm(6.0)),
             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-            f"Proje: {proj_lbl}",
+            f"{t('pdf_project', lc)}: {proj_lbl}",
         )
         if stage_lbl:
             painter.setPen(QPen(col_muted))
             painter.drawText(
                 QRectF(margin_x + content_w * 0.60, y, content_w * 0.40, mm(6.0)),
                 Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
-                f"Kapsam: {stage_lbl}",
+                f"{t('pdf_scope', lc)}: {stage_lbl}",
             )
         y += mm(6.5)
         painter.setPen(QPen(col_line_soft, 0.7 * scale_pt))
@@ -270,9 +273,9 @@ def export_panel_list_to_pdf(
 
     def _col_layout() -> list[tuple[str, float, Qt.AlignmentFlag]]:
         return [
-            ("Adet", content_w * 0.24, Qt.AlignmentFlag.AlignCenter),
-            ("Uzunluk (mm)", content_w * 0.38, Qt.AlignmentFlag.AlignRight),
-            ("Toplam Uzunluk (mm)", content_w * 0.38, Qt.AlignmentFlag.AlignRight),
+            (t("panel_col_qty", lc), content_w * 0.24, Qt.AlignmentFlag.AlignCenter),
+            (t("panel_col_len", lc), content_w * 0.38, Qt.AlignmentFlag.AlignRight),
+            (t("panel_col_tot_len", lc), content_w * 0.38, Qt.AlignmentFlag.AlignRight),
         ]
 
     page_num = 1
@@ -339,8 +342,8 @@ def export_panel_list_to_pdf(
             row_tot_mm = int(round(row_obj.length_mm)) * int(row_obj.qty)
             vals = [
                 str(row_obj.qty),
-                f"{_fmt_int(row_obj.length_mm)}",
-                f"{_fmt_int(row_tot_mm)}",
+                f"{fmt_int(row_obj.length_mm, lc)}",
+                f"{fmt_int(row_tot_mm, lc)}",
             ]
 
             f_r = QFont("Segoe UI", 8.8)
@@ -374,9 +377,9 @@ def export_panel_list_to_pdf(
 
             grp_tot_mm = int(round(grp.total_length_m * 1000.0))
             sub_vals = [
-                f"{_fmt_int(grp.total_qty)} Adet",
-                "TOPLAM",
-                f"{_fmt_int(grp_tot_mm)} mm",
+                f"{fmt_int(grp.total_qty, lc)} {t('pdf_pcs', lc)}",
+                t("panel_total", lc),
+                f"{fmt_int(grp_tot_mm, lc)} mm",
             ]
 
             f_s = QFont("Segoe UI", 9.4)
@@ -405,7 +408,7 @@ def export_panel_list_to_pdf(
             painter.setFont(f_g)
             painter.setPen(QPen(col_black))
             grand_tot_mm = int(round(res.total_length_m * 1000.0))
-            summary = f"GENEL TOPLAM:   {_fmt_int(res.total_qty)} Adet    •    {_fmt_int(grand_tot_mm)} mm"
+            summary = f"{t('panel_grand_total', lc)}:   {fmt_int(res.total_qty, lc)} {t('pdf_pcs', lc)}    •    {fmt_int(grand_tot_mm, lc)} mm"
             painter.drawText(
                 QRectF(margin_x + mm(3.5), y, content_w - mm(7.0), gh),
                 Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,

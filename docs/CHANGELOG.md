@@ -2,6 +2,24 @@
 
 Bu dosya **FerroCore** projesindeki tüm önemli değişiklikleri [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) ve [Semantic Versioning](https://semver.org/) standartlarına uygun olarak belgeler.
 
+## [1.2.0] - 2026-12-22
+
+### Eklenenler (Added)
+- **Tam 3 Dilli Destek (`TR` / `EN` / `DE`) & Bağımsız Rapor Dili (`i18n.py`):**
+  - Uygulama arayüz dili (`ui_lang`) ve dışa aktarılan PDF/Excel rapor dili (`report_lang`) bağımsız olarak seçilebilir (ör. uygulamayı Türkçe kullanıp İngilizce veya Almanca rapor/kesim listesi üretme).
+  - Kurulum sihirbazına (`FerroCore_Setup_v1.2.0.exe`) `Türkçe / English / Deutsch` dil seçimi eklendi.
+  - Seçilen dile göre Tekla `.rpt` şablon isimleri otomatik oluşur ve eski dil şablonları temizlenir:
+    - **TR:** `-- Teklif_Listesi.tmetraj.rpt`, `-- Kesim_Listesi.tmetraj.rpt`, `-- Panel_Listesi.tmetraj.rpt`
+    - **EN:** `-- Proposal_List.tmetraj.rpt`, `-- Cutting_List.tmetraj.rpt`, `-- Panel_List.tmetraj.rpt`
+    - **DE:** `-- Angebotsliste.tmetraj.rpt`, `-- Schnittliste.tmetraj.rpt`, `-- Paneelliste.tmetraj.rpt`
+- **Uluslararası Çelik Profil Normları (EN / DIN / BS / AISC):**
+  - Alman DIN (`IPB`, `IPBl`, `IPBv`, `U100..400`, `QRO`, `RRW`, `RO`/`ROR`, `RD`, `BLECH`, `MUTTER_M`) ve İngiliz/Amerikan BS/AISC (`UB`, `UC`, `PFC`, `W`, `WT`, `MC`, `HSS`, `PIPE`, `RSA`/`EA`/`UA`, `PLATE`) profilleri kataloğa ve sınıflandırmaya eklendi.
+  - Ayarlar sekmesine `EN / TR`, `DIN / DE`, `BS / UK`, `AISC / US` norm seçimi eklendi.
+- **FerroCore Markalama, Logo & Hakkında / Güncelleme Sayfası (`core/updater.py`):**
+  - Yan menüde eski uygulama adı kaldırıldı; resmi `FerroCore` logosu ve sürüm bilgisi eklendi.
+  - Yeni **Hakkında & Güncelleme** sekmesi ve GitHub Releases üzerinden arka planda sürüm kontrolü (`Güncellemeleri Denetle` + tek tıkla indirme) eklendi.
+- **Üç Dilli Dokümantasyon:** `README.md` (EN), `docs/README.tr.md` (TR) ve `docs/README.de.md` (DE) güncellendi.
+
 ## [1.1.1] - 2026-12-21
 
 ### İyileştirmeler (Changed)
@@ -47,6 +65,7 @@ Bu dosya **FerroCore** projesindeki tüm önemli değişiklikleri [Keep a Change
 - **Sürüm Kontrollü SQLite Veritabanı (`data/database.py`):** `%LOCALAPPDATA%\FerroCore\ferrocore.db` üzerinde `schema_migrations` (`v1`), `app_settings`, `warehouse_stock`, `recent_projects`, `export_history` ve `custom_profiles` tabloları.
 - **Tek Tık Windows Kurulum Sihirbazı (`FerroCore_Setup_v1.0.0.exe`):** PyInstaller standalone `FerroCore.exe` (7 çözünürlüklü gömülü Win32 ikonu) + bağımlılıksız Windows GUI kurulum/kaldırma paketi (`installer/FerroCoreSetup.cs` & `installer/ferrocore.iss`).
 
+[1.2.0]: https://github.com/ADLMedia/FerroCore/releases/tag/v1.2.0
 [1.1.1]: https://github.com/ADLMedia/FerroCore/releases/tag/v1.1.1
 [1.1.0]: https://github.com/ADLMedia/FerroCore/releases/tag/v1.1.0
 [1.0.0]: https://github.com/ADLMedia/FerroCore/releases/tag/v1.0.0

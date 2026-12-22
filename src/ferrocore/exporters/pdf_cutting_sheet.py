@@ -23,6 +23,7 @@ from ferrocore.core.calculator import _natural_pos_key
 from ferrocore.cad.cutting_drawing import compute_bevel_dims, draw_cutting_pair
 from ferrocore.core.models import CompanyProfile, CuttingListResult, CuttingListRow, TeklaDataset
 from ferrocore.core.profile_catalog import resolve_profile_geometry
+from ferrocore.i18n import fmt_int, fmt_num, normalize_lang, t
 
 _FONTS_LOADED = False
 
@@ -95,6 +96,7 @@ def export_cutting_sheet_to_pdf(
     out_path: str | Path,
     *,
     company: CompanyProfile | None = None,
+    lang: str = "tr",
 ) -> Path:
     """Export minimal-ink printer-friendly A4 PDF:
     - Page 1+: ONE unified Cutting List table (Düz + Açılı together, bold larger black subtotals, NO Kalite)
@@ -104,6 +106,7 @@ def export_cutting_sheet_to_pdf(
     if _app is None:
         _app = QApplication([])
     _ensure_pdf_fonts()
+    lc = normalize_lang(lang)
 
     pdf_path = Path(out_path)
     pdf_path.parent.mkdir(parents=True, exist_ok=True)
@@ -209,10 +212,11 @@ def export_cutting_sheet_to_pdf(
         f_title.setBold(True)
         painter.setFont(f_title)
         painter.setPen(QPen(col_black))
+        base_title = t("pdf_cutting_title", lc)
         hdr_title = (
-            f"{company_name_only} — KESİM LİSTESİ"
+            f"{company_name_only} — {base_title}"
             if company_name_only
-            else "KESİM LİSTESİ"
+            else base_title
         )
         painter.drawText(
             QRectF(margin_x, y, content_w * 0.72, mm(7.0)),
@@ -227,7 +231,7 @@ def export_cutting_sheet_to_pdf(
         painter.drawText(
             QRectF(margin_x, y, content_w, mm(7.0)),
             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
-            f"Tarih: {date_lbl}   |   Sayfa {page_num} / {total_pages}",
+            f"{t('pdf_date', lc)}: {date_lbl}   |   {t('pdf_page', lc)} {page_num} / {total_pages}",
         )
         y += mm(7.5)
 
@@ -238,13 +242,13 @@ def export_cutting_sheet_to_pdf(
         painter.drawText(
             QRectF(margin_x, y, content_w * 0.54, mm(6.0)),
             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-            f"Proje: {proj_lbl}",
+            f"{t('pdf_project', lc)}: {proj_lbl}",
         )
         painter.setPen(QPen(col_muted))
         painter.drawText(
             QRectF(margin_x + content_w * 0.54, y, content_w * 0.46, mm(6.0)),
             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
-            f"Aşama: {stage_lbl}",
+            f"{t('pdf_stage', lc)}: {stage_lbl}",
         )
         y += mm(7.0)
 
@@ -254,7 +258,15 @@ def export_cutting_sheet_to_pdf(
 
     # Unified 7 columns summing to 186 mm — matching reference -- KesimListesi.rpt order (NO Kalite!)
     col_ws = [mm(20), mm(16), mm(36), mm(29), mm(45), mm(26), mm(14)]
-    col_hdrs = ["Poz", "Adet", "Profil", "Uzunluk (mm)", "Açı / Kesim", "Ağırlık (kg)", "✓"]
+    col_hdrs = [
+        t("pdf_col_pos", lc),
+        t("pdf_col_qty", lc),
+        t("pdf_col_profile", lc),
+        t("pdf_col_len", lc),
+        t("pdf_col_angle", lc),
+        t("pdf_col_wt", lc),
+        "✓",
+    ]
 
     def draw_table_header(y: float) -> float:
         th = mm(7.8)
@@ -290,10 +302,10 @@ def export_cutting_sheet_to_pdf(
 
     for i, (lbl, val, v_col) in enumerate(
         [
-            ("TOPLAM PARÇA", f"{t_qty} Adet", col_black),
-            ("DÜZ (90°) KESİM", f"{s_qty} Adet", col_black),
-            ("AÇILI KESİM", f"{a_qty} Adet", col_accent if a_qty > 0 else col_black),
-            ("TOPLAM AĞIRLIK", f"{_fmt_num(t_wt, 1)} kg", col_black),
+            (t("pdf_kpi_total_pcs", lc), f"{t_qty} {t('pdf_pcs', lc)}", col_black),
+            (t("pdf_kpi_straight", lc), f"{s_qty} {t('pdf_pcs', lc)}", col_black),
+            (t("pdf_kpi_angled", lc), f"{a_qty} {t('pdf_pcs', lc)}", col_accent if a_qty > 0 else col_black),
+            (t("pdf_kpi_total_wt", lc), f"{fmt_num(t_wt, 1, lc)} kg", col_black),
         ]
     ):
         kx = margin_x + i * (kpi_w + gap)
@@ -464,7 +476,7 @@ def export_cutting_sheet_to_pdf(
         f_bdg.setBold(True)
         painter.setFont(f_bdg)
         painter.setPen(QPen(col_accent))
-        painter.drawText(badge_r, Qt.AlignmentFlag.AlignCenter, "ÇİFT AÇI (90° ÇEVİR)" if is_comp else item.angle_summary)
+        painter.drawText(badge_r, Qt.AlignmentFlag.AlignCenter, t("pdf_dual_cut", lc) if is_comp else item.angle_summary)
 
         # 3. TAM BOY (Deep Cobalt Blue — high-contrast & printer-friendly!)
         f_len = QFont("Segoe UI", 10.2)
@@ -474,7 +486,7 @@ def export_cutting_sheet_to_pdf(
         painter.drawText(
             QRectF(bar_r.left() + mm(108.0), bar_r.top(), mm(47.0), bar_h),
             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
-            f"TAM BOY: {_fmt_int(item.length_mm)} mm",
+            f"{t('pdf_full_len', lc)}: {fmt_int(item.length_mm, lc)} mm",
         )
 
         # 4. ADET Pill (Deep Forest Green + crisp outline — distinguishable in color AND B&W print!)
@@ -493,7 +505,7 @@ def export_cutting_sheet_to_pdf(
         f_qty.setBold(True)
         painter.setFont(f_qty)
         painter.setPen(QPen(col_qty_green))
-        painter.drawText(qty_r, Qt.AlignmentFlag.AlignCenter, f"{item.qty} ADET")
+        painter.drawText(qty_r, Qt.AlignmentFlag.AlignCenter, f"{item.qty} {t('pdf_pcs_upper', lc)}")
 
         foot_h = mm(7.0)
         body_r = QRectF(card_r.left(), bar_r.bottom(), card_r.width(), card_h - bar_h - foot_h)
@@ -518,6 +530,7 @@ def export_cutting_sheet_to_pdf(
             dark=False,
             scale_pt=scale_pt * 0.90,
             print_mode=True,
+            lang=lc,
         )
 
         foot_r = QRectF(card_r.left(), body_r.bottom(), card_r.width(), foot_h)
@@ -531,13 +544,13 @@ def export_cutting_sheet_to_pdf(
         painter.drawText(
             QRectF(foot_r.left() + mm(3.5), foot_r.top(), foot_r.width() * 0.80, foot_h),
             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-            f"Tekil: {_fmt_num(item.unit_weight_kg, 1)} kg  •  Toplam: {_fmt_num(item.total_weight_kg, 1)} kg   |   Görünüş: {view_lbl}   |   {bevel_txt}",
+            f"{t('pdf_unit_wt', lc)}: {fmt_num(item.unit_weight_kg, 1, lc)} kg  •  {t('pdf_total', lc)}: {fmt_num(item.total_weight_kg, 1, lc)} kg   |   {t('pdf_view_lbl', lc)}: {view_lbl}   |   {bevel_txt}",
         )
         painter.setPen(QPen(col_black))
         painter.drawText(
             QRectF(foot_r.left(), foot_r.top(), foot_r.width() - mm(3.5), foot_h),
             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
-            "☐ Kesildi",
+            t("pdf_cut_done", lc),
         )
         cy += card_h + card_gap
 

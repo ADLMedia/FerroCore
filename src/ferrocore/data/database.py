@@ -196,6 +196,24 @@ class FerroCoreDatabase:
                 merged[ks] = vs
         self.set_setting("panel_name_map", merged)
 
+    def load_languages(self) -> tuple[str, str]:
+        """Return (ui_lang, report_lang) normalized to ('tr' | 'en' | 'de')."""
+        from ferrocore.i18n import normalize_lang
+
+        ui = normalize_lang(self.get_setting("ui_lang", "tr"))
+        rep = normalize_lang(self.get_setting("report_lang", ui))
+        return ui, rep
+
+    def save_languages(self, ui_lang: str, report_lang: str) -> tuple[str, str]:
+        """Persist independent UI language and report output language."""
+        from ferrocore.i18n import normalize_lang
+
+        ui = normalize_lang(ui_lang)
+        rep = normalize_lang(report_lang)
+        self.set_setting("ui_lang", ui)
+        self.set_setting("report_lang", rep)
+        return ui, rep
+
     # --- Recent projects & export audit log ---
 
     def record_recent_project(

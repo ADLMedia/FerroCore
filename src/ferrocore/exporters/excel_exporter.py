@@ -15,6 +15,7 @@ from ferrocore.core.models import (
     TeklaDataset,
 )
 from ferrocore.exporters.xlsx_writer import WorkbookWriter, WorksheetWriter
+from ferrocore.i18n import normalize_lang, t
 
 _CAT_LABELS = {
     "PROFIL": "Çelik Profil",
@@ -38,8 +39,10 @@ def export_estimation_to_xlsx(
     out_path: str | Path,
     *,
     company: CompanyProfile | None = None,
+    lang: str = "tr",
 ) -> Path:
     """Export 5 executive, print-ready A4 sheets with Kalite LAST & Ticari Boy second-to-last."""
+    lc = normalize_lang(lang)
     wb = WorkbookWriter()
     ws_main = wb.add_sheet("Teklif_Ozeti")
     ws_plate = wb.add_sheet("Plaka_Detay")
@@ -47,7 +50,7 @@ def export_estimation_to_xlsx(
     ws_cost = wb.add_sheet("Boya_ve_Maliyet")
     ws_raw = wb.add_sheet("Ham_Parca_Listesi")
 
-    plate_tot_row = _build_plate_sheet(ws_plate, dataset, result, rules, company=company)
+    plate_tot_row = _build_plate_sheet(ws_plate, dataset, result, rules, company=company, lang=lc)
     fast_tot_row = _build_fastener_sheet(ws_fast, dataset, result, rules)
     cost_tot_row = _build_cost_paint_sheet(ws_cost, dataset, result, rules)
     _build_main_sheet(
@@ -58,6 +61,7 @@ def export_estimation_to_xlsx(
         fast_tot_row=fast_tot_row,
         cost_tot_row=cost_tot_row,
         company=company,
+        lang=lc,
     )
     _build_raw_sheet(ws_raw, result, rules)
 
@@ -71,11 +75,12 @@ def _build_plate_sheet(
     rules: RuleSettings,
     *,
     company: CompanyProfile | None = None,
+    lang: str = "tr",
 ) -> int:
     """Columns A..I with Kalite LAST (Col I)."""
     ws.landscape = True
     comp_prefix = f"{company.company_name.strip()}  —  " if (company and company.company_name.strip()) else ""
-    ws.set_cell(1, 1, f"{comp_prefix}PLAKA KALINLIK VE KALİTE DETAY TABLOSU", style="banner")
+    ws.set_cell(1, 1, f"{comp_prefix}{t('xls_banner_plate', lang)}", style="banner")
     ws.merge_cells(1, 1, 1, 9)
     ws.fill_range_style(1, 1, 1, 9, "banner")
     ws.set_row_height(1, 30)
@@ -536,6 +541,7 @@ def _build_main_sheet(
     fast_tot_row: int,
     cost_tot_row: int,
     company: CompanyProfile | None = None,
+    lang: str = "tr",
 ) -> None:
     """Executive A4-fit 10-column (A..J) proposal summary with Ticari Boy col I & Kalite col J."""
     ws.landscape = True
@@ -544,7 +550,8 @@ def _build_main_sheet(
     comp_name = comp.company_name.strip()
 
     # Row 1: Deep Navy Title Banner
-    banner_txt = f"{comp_name}  —  TEKLİF LİSTESİ VE METRAJ ÖZETİ" if comp_name else "TEKLİF LİSTESİ VE METRAJ ÖZETİ"
+    base_banner = t("xls_banner_main", lang)
+    banner_txt = f"{comp_name}  —  {base_banner}" if comp_name else base_banner
     ws.set_cell(1, 1, banner_txt, style="banner")
     ws.merge_cells(1, 1, 1, 10)
     ws.fill_range_style(1, 1, 1, 10, "banner")
@@ -554,15 +561,15 @@ def _build_main_sheet(
     ws.set_row_height(2, 22)
     proj_lbl = meta.title2 or meta.project_name or _DASH
     content_lbl = meta.title1 or f"{meta.scope or 'RAPOR'} ({meta.tekla_version or 'Tekla'})"
-    ws.set_cell(2, 1, "Proje", style="info_lbl")
+    ws.set_cell(2, 1, t("pdf_project", lang), style="info_lbl")
     ws.set_cell(2, 2, proj_lbl, style="info_val")
     ws.merge_cells(2, 2, 2, 4)
     ws.fill_range_style(2, 2, 2, 4, "info_val")
 
-    ws.set_cell(2, 5, "Tarih", style="info_lbl")
+    ws.set_cell(2, 5, t("pdf_date", lang), style="info_lbl")
     ws.set_cell(2, 6, meta.report_date or _DASH, style="info_val")
 
-    ws.set_cell(2, 7, "İçerik", style="info_lbl")
+    ws.set_cell(2, 7, t("xls_content", lang), style="info_lbl")
     ws.set_cell(2, 8, content_lbl, style="info_val")
     ws.merge_cells(2, 8, 2, 10)
     ws.fill_range_style(2, 8, 2, 10, "info_val")
@@ -892,18 +899,18 @@ def _build_main_sheet(
     if comp.has_any_info:
         rr += 1
         ws.set_row_height(rr, 22)
-        ws.set_cell(rr, 1, "ŞİRKET & YETKİLİ BİLGİLERİ", style="section_hdr")
+        ws.set_cell(rr, 1, t("xls_sec_company", lang), style="section_hdr")
         ws.merge_cells(rr, 1, rr, 10)
         ws.fill_range_style(rr, 1, rr, 10, "section_hdr")
         rr += 1
 
         ws.set_row_height(rr, 22)
-        ws.set_cell(rr, 1, "Firma", style="info_lbl")
+        ws.set_cell(rr, 1, t("xls_firm", lang), style="info_lbl")
         ws.set_cell(rr, 2, comp_name or _DASH, style="info_val")
         ws.merge_cells(rr, 2, rr, 5)
         ws.fill_range_style(rr, 2, rr, 5, "info_val")
 
-        ws.set_cell(rr, 6, "Yetkili", style="info_lbl")
+        ws.set_cell(rr, 6, t("xls_signatory", lang), style="info_lbl")
         sig_txt = " — ".join(
             p for p in (comp.signatory_name.strip(), comp.signatory_title.strip()) if p
         ) or _DASH
@@ -914,7 +921,7 @@ def _build_main_sheet(
 
         if comp.contact_line:
             ws.set_row_height(rr, 20)
-            ws.set_cell(rr, 1, "İletişim", style="info_lbl")
+            ws.set_cell(rr, 1, t("xls_contact", lang), style="info_lbl")
             ws.set_cell(rr, 2, comp.contact_line, style="info_val")
             ws.merge_cells(rr, 2, rr, 10)
             ws.fill_range_style(rr, 2, rr, 10, "info_val")

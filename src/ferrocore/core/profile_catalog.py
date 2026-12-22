@@ -208,15 +208,19 @@ def resolve_profile_geometry(
     raw = (profile or "").strip()
     up = raw.upper().replace(" ", "")
 
-    # 1. Standard EN/DIN I & H Beams
+    # 1. Standard EN / DIN / BS / AISC I, H & U Beams
     for prefix, table, family in (
         ("IPEAA", _IPE_TABLE, "I"),
         ("IPEA", _IPE_TABLE, "I"),
         ("IPEO", _IPE_TABLE, "I"),
         ("IPE", _IPE_TABLE, "I"),
+        ("HEAA", _HEA_TABLE, "I"),
         ("HEA", _HEA_TABLE, "I"),
         ("HEB", _HEB_TABLE, "I"),
         ("HEM", _HEM_TABLE, "I"),
+        ("IPBL", _HEA_TABLE, "I"),
+        ("IPBV", _HEM_TABLE, "I"),
+        ("IPB", _HEB_TABLE, "I"),
         ("INP", _INP_TABLE, "I"),
         ("IPN", _INP_TABLE, "I"),
         ("NPI", _INP_TABLE, "I"),
@@ -239,14 +243,53 @@ def resolve_profile_geometry(
                 tf = max(6.0, h * 0.05)
                 return ProfileGeometry(raw, family, h, b, tw, tf, 8.0, 0.0, f"{_g(h)}×{_g(b)}")
 
-    # 2. Hollow Rectangular / Square Sections (RHS, SHS, KUTU, BOX, []120*60*2, P120*60*2)
+    # 1b. German short U-channels (U100, U160, U200) -> DIN 1026 UPN table
+    if re.match(r"^U\d", up):
+        ns = _nums(up[1:])
+        if ns:
+            sz = int(round(ns[0]))
+            if sz in _UPN_TABLE:
+                h, b, tw, tf, r = _UPN_TABLE[sz]
+                return ProfileGeometry(raw, "U", h, b, tw, tf, r, 0.0, f"{_g(h)}×{_g(b)}")
+            h = float(sz)
+            b = max(40.0, h * 0.42)
+            return ProfileGeometry(raw, "U", h, b, max(5.0, h * 0.045), max(7.0, h * 0.065), 8.0, 0.0, f"{_g(h)}×{_g(b)}")
+
+    # 1c. UK BS (UB, UC, PFC) & US AISC (W, WT, MC) beams and channels
+    for prefix, family in (("UB", "I"), ("UC", "I"), ("PFC", "U"), ("MC", "U")):
+        if up.startswith(prefix):
+            ns = _nums(up[len(prefix) :])
+            if len(ns) >= 2:
+                h, b = ns[0], ns[1]
+                # Convert imperial inches to mm if AISC MC (e.g. MC10X22)
+                if prefix == "MC" and h < 45.0:
+                    h *= 25.4
+                    b = max(50.0, h * 0.35)
+                tw = max(4.5, h * 0.032)
+                tf = max(7.0, h * 0.052)
+                return ProfileGeometry(raw, family, h, b, tw, tf, 10.0, 0.0, f"{_g(h)}×{_g(b)}")
+
+    if re.match(r"^WT\d", up) or re.match(r"^W\d", up):
+        is_tee = up.startswith("WT")
+        ns = _nums(up[2:] if is_tee else up[1:])
+        if ns:
+            h = ns[0]
+            # US imperial W12X26 (h < 50 inches) vs metric W310X38.7 (mm)
+            if h < 50.0:
+                h = round(h * 25.4, 1)
+            b = round(h * (0.65 if not is_tee else 1.0), 1)
+            tw = max(5.0, h * 0.032)
+            tf = max(8.0, h * 0.052)
+            return ProfileGeometry(raw, "T" if is_tee else "I", h, b, tw, tf, 10.0, 0.0, f"{_g(h)}×{_g(b)}")
+
+    # 2. Hollow Rectangular / Square Sections (EN/TR: RHS, SHS, []120*60*2, P120*60*2; DE: QRO, RRW, RHP; US: HSS)
     rhs_rest: str | None = None
-    for prefix in ("CFRHS", "HFRHS", "CFSHS", "HFSHS", "RHS", "SHS", "KUTU", "BOX", "[]"):
+    for prefix in ("CFRHS", "HFRHS", "CFSHS", "HFSHS", "RHS", "SHS", "HSS", "QRO", "RRW", "RHP", "KUTU", "BOX", "[]"):
         if up.startswith(prefix):
             rhs_rest = up[len(prefix) :]
             break
     if rhs_rest is None and re.match(r"^P\d", up):
-        # Turkish Tekla hollow box shorthand like P120*60*2 or P80*4 (never matches PL*, PLT*, PD*, PIPE*)
+        # Turkish Tekla hollow box shorthand like P120*60*2 or P80*4 (never matches PL*, PLT*, PD*, PIPE*, PNL*)
         rhs_rest = up[1:]
 
     if rhs_rest is not None:
@@ -261,9 +304,9 @@ def resolve_profile_geometry(
             h, b, t = 100.0, 100.0, 5.0
         return ProfileGeometry(raw, "RHS", h, b, t, t, t * 1.5, 0.0, f"{_g(h)}×{_g(b)}×{_g(t)}")
 
-    # 3. Circular Hollow Sections / Pipes (CHS, PIPE, BORU, D114.3*4)
-    for prefix in ("CFCHS", "HFCHS", "CHS", "PIPE", "BORU", "PD", "O"):
-        if up.startswith(prefix):
+    # 3. Circular Hollow Sections / Pipes (EN/TR: CHS, BORU, D114.3*4; DE: RO, ROR, RRO; US/UK: PIPE)
+    for prefix in ("CFCHS", "HFCHS", "CHS", "PIPE", "BORU", "ROR", "RRO", "RO", "PD", "O"):
+        if up.startswith(prefix) and not up.startswith("ROD"):
             ns = _nums(up[len(prefix) :])
             if len(ns) >= 2:
                 d, t = ns[0], ns[1]
@@ -279,8 +322,8 @@ def resolve_profile_geometry(
             d, t = ns[0], ns[1]
             return ProfileGeometry(raw, "CHS", d, d, t, t, 0.0, 0.0, f"Ø{_g(d)}×{_g(t)}")
 
-    # 4. Solid Round Rods / Gijon (D20, ROD20, TIJ20, GIJON20)
-    for prefix in ("GIJON", "GİJON", "ROUND", "ROD", "TIJ", "TİJ", "D"):
+    # 4. Solid Round Rods / Gijon / Rundstahl (D20, ROD20, RD20, RUND20, TIJ20, GIJON20)
+    for prefix in ("GIJON", "GİJON", "ROUND", "RUND", "ROD", "RD", "TIJ", "TİJ", "D"):
         if up.startswith(prefix) and "*" not in up and "X" not in up:
             ns = _nums(up[len(prefix) :])
             if ns:
@@ -303,15 +346,16 @@ def resolve_profile_geometry(
                     b, t, lip = max(50.0, h * 0.4), 2.0, max(15.0, h * 0.12)
                 return ProfileGeometry(raw, fam, h, b, t, t, t * 2.0, lip, f"{_g(h)}×{_g(b)}×{_g(t)}")
 
-    # 6. Angles (L50*50*5, L60*6, L100*65*8)
-    if up.startswith("L") and not up.startswith(("LAMA", "LEVHA")):
-        ns = _nums(up[1:])
-        if len(ns) >= 3:
-            h, b, t = ns[0], ns[1], ns[2]
-            return ProfileGeometry(raw, "L", h, b, t, t, t, 0.0, f"L{_g(h)}×{_g(b)}×{_g(t)}")
-        if len(ns) == 2:
-            h, b, t = ns[0], ns[0], ns[1]
-            return ProfileGeometry(raw, "L", h, b, t, t, t, 0.0, f"L{_g(h)}×{_g(t)}")
+    # 6. Angles (EN/DE/US: L50*50*5, L100*65*8; UK: RSA, EA, UA)
+    for ang_pref in ("RSA", "EA", "UA", "L"):
+        if up.startswith(ang_pref) and not up.startswith(("LAMA", "LEVHA")):
+            ns = _nums(up[len(ang_pref) :])
+            if len(ns) >= 3:
+                h, b, t = ns[0], ns[1], ns[2]
+                return ProfileGeometry(raw, "L", h, b, t, t, t, 0.0, f"L{_g(h)}×{_g(b)}×{_g(t)}")
+            if len(ns) == 2:
+                h, b, t = ns[0], ns[0], ns[1]
+                return ProfileGeometry(raw, "L", h, b, t, t, t, 0.0, f"L{_g(h)}×{_g(t)}")
 
     # 7. Welded I (HI / WI) or T sections
     if up.startswith(("HI", "WI")):
@@ -328,8 +372,8 @@ def resolve_profile_geometry(
             t = ns[2] if len(ns) >= 3 else max(6.0, h * 0.08)
             return ProfileGeometry(raw, "T", h, b, t, t, t, 0.0, f"T{_g(h)}×{_g(b)}")
 
-    # 8. Flat Bars & Plates (FL, LAMA, PL, BL, BLL, PLT, SAC, LEVHA)
-    for prefix in ("LEVHA", "LAMA", "BLL", "PLT", "SAC", "PL", "BL", "FL"):
+    # 8. Flat Bars & Plates (FL, FLAT, LAMA, PL, BL, BLECH, BLL, PLT, PLATE, SAC, LEVHA)
+    for prefix in ("BLECH", "PLATE", "LEVHA", "LAMA", "FLAT", "BLL", "PLT", "SAC", "PL", "BL", "FL"):
         if up.startswith(prefix):
             ns = _nums(up[len(prefix) :])
             if len(ns) >= 2:
