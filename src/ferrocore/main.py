@@ -66,7 +66,8 @@ def run_headless_kesim_pdf(
     proj_lbl = dataset.metadata.title2 or dataset.metadata.project_name or source_file.stem
     target_pdf = out_path or _resolve_kesim_pdf_path(source_file, proj_lbl)
     company = database.load_company_profile()
-    export_cutting_sheet_to_pdf(dataset, cut_result, target_pdf, company=company)
+    _ui_lang, rep_lang = database.load_languages()
+    export_cutting_sheet_to_pdf(dataset, cut_result, target_pdf, company=company, lang=rep_lang)
 
     database.record_recent_project(
         source_file,
@@ -113,7 +114,7 @@ def _is_panel_tmetraj(path: Path) -> bool:
                 return True
     except Exception:
         pass
-    return "panel" in path.stem.lower()
+    return any(tok in path.stem.lower() for tok in ("panel", "paneel"))
 
 
 def run_panel_pdf_dialog(
@@ -161,11 +162,13 @@ def run_panel_pdf_dialog(
         )
         return None
 
+    ui_lang, rep_lang = database.load_languages()
     proj_lbl = dataset.metadata.title2 or dataset.metadata.project_name or source_file.stem
     dlg = PanelRenameDialog(
         panels,
         database.load_panel_name_map(),
         project_label=proj_lbl,
+        lang=ui_lang,
     )
     if app_icon is not None:
         dlg.setWindowIcon(app_icon)
@@ -179,7 +182,7 @@ def run_panel_pdf_dialog(
     panel_res = calculate_panel_list(dataset, rename_map)
     target_pdf = out_path or _resolve_panel_pdf_path(source_file, proj_lbl)
     company = database.load_company_profile()
-    export_panel_list_to_pdf(dataset, panel_res, target_pdf, company=company)
+    export_panel_list_to_pdf(dataset, panel_res, target_pdf, company=company, lang=rep_lang)
 
     database.record_recent_project(
         source_file,
@@ -213,7 +216,7 @@ def _is_kesim_tmetraj(path: Path) -> bool:
                 return True
     except Exception:
         pass
-    return "kesim" in path.stem.lower()
+    return any(tok in path.stem.lower() for tok in ("kesim", "cutting", "schnitt"))
 
 
 def ensure_sample_tmetraj() -> Path:
@@ -241,17 +244,28 @@ def main(argv: list[str] | None = None) -> int:
 
     if "--install-tekla" in args:
         silent = "--silent" in args
-        rep = install_tekla_integration(register_assoc=True)
+        cli_lang = ""
+        for idx, a in enumerate(args):
+            if a == "--lang" and idx + 1 < len(args):
+                cli_lang = args[idx + 1]
+            elif a.startswith("--lang="):
+                cli_lang = a.split("=", 1)[1]
+        db = FerroCoreDatabase()
+        if cli_lang:
+            ui_l, rep_l = db.save_languages(cli_lang, cli_lang)
+        else:
+            ui_l, rep_l = db.load_languages()
+        rep = install_tekla_integration(register_assoc=True, lang=rep_l)
         if not silent:
             msg = (
-                f"Tekla Entegrasyonu Tamamlandı.\n\n"
-                f"Bulunan Tekla sürümleri: {', '.join(rep.versions_found) or 'Yok'}\n"
-                f"Kurulan şablonlar: {len(rep.templates_deployed)}\n"
-                f"Kurulan makrolar: {len(rep.macros_deployed)}"
+                f"Tekla Integration Updated ({rep_l.upper()}).\n\n"
+                f"Tekla versions: {', '.join(rep.versions_found) or 'None'}\n"
+                f"Templates deployed: {len(rep.templates_deployed)}\n"
+                f"Macros deployed: {len(rep.macros_deployed)}"
             )
             if rep.warnings:
-                msg += "\n\nUyarılar:\n" + "\n".join(rep.warnings[:5])
-            _show_native_message(f"{APP_NAME} — Tekla Entegrasyonu", msg)
+                msg += "\n\nWarnings:\n" + "\n".join(rep.warnings[:5])
+            _show_native_message(f"{APP_NAME} — Tekla Integration", msg)
         return 0
 
     force_gui = "--gui" in args

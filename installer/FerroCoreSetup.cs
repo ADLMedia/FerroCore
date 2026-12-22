@@ -13,7 +13,7 @@ namespace FerroCoreInstaller
     static class Program
     {
         public const string AppName = "FerroCore";
-        public const string AppVersion = "1.1.1";
+        public const string AppVersion = "1.2.0";
         public const string PayloadRes = "FerroCore_Payload.zip";
 
         [STAThread]
@@ -25,6 +25,7 @@ namespace FerroCoreInstaller
             bool silent = false;
             bool uninstall = false;
             string customDir = null;
+            string cliLang = "";
 
             foreach (string a in args)
             {
@@ -32,6 +33,7 @@ namespace FerroCoreInstaller
                 if (u == "/S" || u == "--SILENT") silent = true;
                 else if (u == "/UNINSTALL" || u == "--UNINSTALL") uninstall = true;
                 else if (u.StartsWith("/D=")) customDir = a.Substring(3).Trim('"');
+                else if (u.StartsWith("/LANG=")) cliLang = a.Substring(6).Trim('"').ToLowerInvariant();
             }
 
             if (uninstall)
@@ -49,7 +51,7 @@ namespace FerroCoreInstaller
             {
                 try
                 {
-                    InstallCore(defaultDir, true, true, null);
+                    InstallCore(defaultDir, true, true, cliLang, null);
                     return 0;
                 }
                 catch
@@ -69,6 +71,7 @@ namespace FerroCoreInstaller
             string targetDir,
             bool createDesktopShortcut,
             bool deployTekla,
+            string langCode,
             Action<int, string> onProgress)
         {
             Report(onProgress, 5, "Kurulum klasörü hazırlanıyor...");
@@ -161,7 +164,9 @@ namespace FerroCoreInstaller
                 {
                     var psi = new ProcessStartInfo();
                     psi.FileName = exePath;
-                    psi.Arguments = "--install-tekla --silent";
+                    psi.Arguments = string.IsNullOrEmpty(langCode)
+                        ? "--install-tekla --silent"
+                        : ("--install-tekla --silent --lang " + langCode);
                     psi.UseShellExecute = false;
                     psi.CreateNoWindow = true;
                     using (Process p = Process.Start(psi))
@@ -288,7 +293,12 @@ namespace FerroCoreInstaller
     {
         public bool Succeeded { get; private set; }
 
+        private Label lblSub;
+        private Label lblLang;
+        private ComboBox cmbLang;
+        private Label lblPath;
         private TextBox txtDir;
+        private Button btnBrowse;
         private CheckBox chkDesktop;
         private CheckBox chkTekla;
         private CheckBox chkLaunch;
@@ -297,10 +307,64 @@ namespace FerroCoreInstaller
         private Button btnInstall;
         private Button btnClose;
 
+        private string SelectedLangCode()
+        {
+            if (cmbLang.SelectedIndex == 1) return "en";
+            if (cmbLang.SelectedIndex == 2) return "de";
+            return "tr";
+        }
+
+        private void ApplySetupLanguage()
+        {
+            string l = SelectedLangCode();
+            if (l == "en")
+            {
+                Text = "FerroCore v" + Program.AppVersion + " Setup";
+                lblSub.Text = "Steel Estimation, Stock Deduction & 2D Cutting List for Tekla Structures";
+                lblLang.Text = "Language (App & Tekla .rpt names):";
+                lblPath.Text = "Installation Folder:";
+                btnBrowse.Text = "Browse...";
+                chkDesktop.Text = "Create Desktop shortcut";
+                chkTekla.Text = "Deploy Tekla Structures (19.0 - 2026.0) templates & macros";
+                chkLaunch.Text = "Launch FerroCore after setup";
+                lblStatus.Text = "Ready to install. No external dependencies required.";
+                btnInstall.Text = "Install";
+                btnClose.Text = "Close";
+            }
+            else if (l == "de")
+            {
+                Text = "FerroCore v" + Program.AppVersion + " Installation";
+                lblSub.Text = "Stahlmassenermittlung, Lagerabzug & 2D-Schnittliste für Tekla Structures";
+                lblLang.Text = "Sprache (Programm & Tekla-.rpt-Namen):";
+                lblPath.Text = "Installationsordner:";
+                btnBrowse.Text = "Durchsuchen...";
+                chkDesktop.Text = "Desktop-Verknüpfung erstellen";
+                chkTekla.Text = "Tekla Structures (19.0 - 2026.0) Vorlagen & Makros installieren";
+                chkLaunch.Text = "FerroCore nach der Installation starten";
+                lblStatus.Text = "Installationsbereit. Keine externen Abhängigkeiten erforderlich.";
+                btnInstall.Text = "Installieren";
+                btnClose.Text = "Schließen";
+            }
+            else
+            {
+                Text = "FerroCore v" + Program.AppVersion + " Kurulum Sihirbazı";
+                lblSub.Text = "Tekla Structures Çelik Metraj, Stok & 2D Kesim Listesi Kurulumu";
+                lblLang.Text = "Dil (Uygulama & Tekla .rpt şablon isimleri):";
+                lblPath.Text = "Kurulum Klasörü:";
+                btnBrowse.Text = "Gözat...";
+                chkDesktop.Text = "Masaüstüne FerroCore kısayolu oluştur";
+                chkTekla.Text = "Tekla Structures (19.0 - 2026.0) şablon ve makrolarını otomatik kur";
+                chkLaunch.Text = "Kurulum bitince FerroCore'u başlat";
+                lblStatus.Text = "Kurulumu başlatmaya hazır.";
+                btnInstall.Text = "Kurulumu Başlat";
+                btnClose.Text = "Kapat";
+            }
+        }
+
         public SetupForm(string defaultDir)
         {
             Text = "FerroCore v" + Program.AppVersion + " Kurulum Sihirbazı";
-            ClientSize = new Size(520, 365);
+            ClientSize = new Size(520, 412);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -317,9 +381,9 @@ namespace FerroCoreInstaller
                 AutoSize = true,
                 Location = new Point(22, 14)
             };
-            var lblSub = new Label
+            lblSub = new Label
             {
-                Text = "Tekla Structures Çelik Metraj, Stok & 2D Kesim Föyü Kurulumu",
+                Text = "Tekla Structures Çelik Metraj, Stok & 2D Kesim Listesi Kurulumu",
                 ForeColor = Color.FromArgb(148, 163, 184),
                 Font = new Font("Segoe UI", 9.2f),
                 AutoSize = true,
@@ -329,13 +393,27 @@ namespace FerroCoreInstaller
             banner.Controls.Add(lblSub);
             Controls.Add(banner);
 
-            var lblPath = new Label { Text = "Kurulum Klasörü:", Location = new Point(24, 94), AutoSize = true, Font = new Font("Segoe UI", 9.2f, FontStyle.Bold) };
+            lblLang = new Label { Text = "Dil (Uygulama & Tekla .rpt şablon isimleri):", Location = new Point(24, 92), AutoSize = true, Font = new Font("Segoe UI", 9.2f, FontStyle.Bold) };
+            Controls.Add(lblLang);
+
+            cmbLang = new ComboBox
+            {
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Location = new Point(24, 114),
+                Width = 240
+            };
+            cmbLang.Items.AddRange(new object[] { "Türkçe (TR)", "English (EN)", "Deutsch (DE)" });
+            cmbLang.SelectedIndex = 0;
+            cmbLang.SelectedIndexChanged += (s, e) => ApplySetupLanguage();
+            Controls.Add(cmbLang);
+
+            lblPath = new Label { Text = "Kurulum Klasörü:", Location = new Point(24, 148), AutoSize = true, Font = new Font("Segoe UI", 9.2f, FontStyle.Bold) };
             Controls.Add(lblPath);
 
-            txtDir = new TextBox { Text = defaultDir, Location = new Point(24, 118), Width = 384 };
+            txtDir = new TextBox { Text = defaultDir, Location = new Point(24, 170), Width = 374 };
             Controls.Add(txtDir);
 
-            var btnBrowse = new Button { Text = "Gözat...", Location = new Point(416, 116), Width = 80, Height = 27 };
+            btnBrowse = new Button { Text = "Gözat...", Location = new Point(406, 168), Width = 90, Height = 27 };
             btnBrowse.Click += (s, e) =>
             {
                 using (var dlg = new FolderBrowserDialog { SelectedPath = txtDir.Text })
@@ -346,23 +424,23 @@ namespace FerroCoreInstaller
             };
             Controls.Add(btnBrowse);
 
-            chkDesktop = new CheckBox { Text = "Masaüstüne FerroCore kısayolu oluştur", Checked = true, Location = new Point(24, 158), AutoSize = true };
-            chkTekla = new CheckBox { Text = "Tekla Structures (19.0 - 2026.0) şablon ve makrolarını otomatik kur", Checked = true, Location = new Point(24, 184), AutoSize = true };
-            chkLaunch = new CheckBox { Text = "Kurulum bitince FerroCore'u başlat", Checked = true, Location = new Point(24, 210), AutoSize = true };
+            chkDesktop = new CheckBox { Text = "Masaüstüne FerroCore kısayolu oluştur", Checked = true, Location = new Point(24, 208), AutoSize = true };
+            chkTekla = new CheckBox { Text = "Tekla Structures (19.0 - 2026.0) şablon ve makrolarını otomatik kur", Checked = true, Location = new Point(24, 234), AutoSize = true };
+            chkLaunch = new CheckBox { Text = "Kurulum bitince FerroCore'u başlat", Checked = true, Location = new Point(24, 260), AutoSize = true };
             Controls.Add(chkDesktop);
             Controls.Add(chkTekla);
             Controls.Add(chkLaunch);
 
-            prg = new ProgressBar { Location = new Point(24, 250), Width = 472, Height = 20, Minimum = 0, Maximum = 100 };
+            prg = new ProgressBar { Location = new Point(24, 298), Width = 472, Height = 20, Minimum = 0, Maximum = 100 };
             Controls.Add(prg);
 
-            lblStatus = new Label { Text = "Python veya harici kütüphane gerekmez. Kurulumu başlatmaya hazır.", ForeColor = Color.FromArgb(71, 85, 105), Location = new Point(24, 276), Width = 472, Height = 22 };
+            lblStatus = new Label { Text = "Kurulumu başlatmaya hazır.", ForeColor = Color.FromArgb(71, 85, 105), Location = new Point(24, 324), Width = 472, Height = 22 };
             Controls.Add(lblStatus);
 
             btnInstall = new Button
             {
                 Text = "Kurulumu Başlat",
-                Location = new Point(268, 314),
+                Location = new Point(268, 360),
                 Width = 136,
                 Height = 34,
                 BackColor = Color.FromArgb(14, 116, 144),
@@ -374,7 +452,7 @@ namespace FerroCoreInstaller
             btnInstall.Click += OnInstallClick;
             Controls.Add(btnInstall);
 
-            btnClose = new Button { Text = "Kapat", Location = new Point(414, 314), Width = 82, Height = 34 };
+            btnClose = new Button { Text = "Kapat", Location = new Point(414, 360), Width = 82, Height = 34 };
             btnClose.Click += (s, e) => Close();
             Controls.Add(btnClose);
         }
@@ -386,18 +464,20 @@ namespace FerroCoreInstaller
 
             btnInstall.Enabled = false;
             txtDir.Enabled = false;
+            cmbLang.Enabled = false;
             chkDesktop.Enabled = false;
             chkTekla.Enabled = false;
 
             bool mkDesk = chkDesktop.Checked;
             bool doTekla = chkTekla.Checked;
             bool doLaunch = chkLaunch.Checked;
+            string lang = SelectedLangCode();
 
             var worker = new Thread(() =>
             {
                 try
                 {
-                    Program.InstallCore(dir, mkDesk, doTekla, (pct, msg) =>
+                    Program.InstallCore(dir, mkDesk, doTekla, lang, (pct, msg) =>
                     {
                         BeginInvoke((Action)(() =>
                         {
@@ -408,8 +488,7 @@ namespace FerroCoreInstaller
                     Succeeded = true;
                     BeginInvoke((Action)(() =>
                     {
-                        btnInstall.Text = "Tamamlandı";
-                        btnClose.Text = "Bitir";
+                        btnInstall.Text = "OK";
                         if (doLaunch)
                         {
                             string exe = Path.Combine(dir, "FerroCore.exe");
@@ -422,9 +501,10 @@ namespace FerroCoreInstaller
                 {
                     BeginInvoke((Action)(() =>
                     {
-                        MessageBox.Show("Kurulum hatası:\n" + ex.Message, "FerroCore Kurulum", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        MessageBox.Show(ex.Message, "FerroCore Setup", MessageBoxButtons.OK, MessageBoxIcon.Error);
                         btnInstall.Enabled = true;
                         txtDir.Enabled = true;
+                        cmbLang.Enabled = true;
                     }));
                 }
             });

@@ -663,11 +663,64 @@ class TeklaMetrajCoreTests(unittest.TestCase):
             [("PNL40", 14, 86.8), ("PNL50", 12, 60.0)],
             {"PNL40": "40mm Çatı Paneli"},
             project_label="Test Hangar",
+            lang="en",
         )
         rmap = dlg.get_rename_map()
         self.assertEqual(rmap["PNL40"], "40mm Çatı Paneli")
         self.assertEqual(rmap["PNL50"], "PNL50")
         dlg.close()
+
+    def test_i18n_split_languages_norms_and_localized_rpts(self) -> None:
+        from ferrocore.core.profile_catalog import resolve_profile_geometry
+        from ferrocore.core.updater import parse_semver
+        from ferrocore.data.database import FerroCoreDatabase
+        from ferrocore.exporters.pdf_cutting_sheet import export_cutting_sheet_to_pdf
+        from ferrocore.tekla.integrator import install_tekla_integration
+
+        # DIN (DE) & BS/AISC (EN) profile geometry norms
+        self.assertEqual(resolve_profile_geometry("IPB240").family, "I")
+        self.assertEqual(resolve_profile_geometry("U160").family, "U")
+        self.assertEqual(resolve_profile_geometry("QRO100*5").family, "RHS")
+        self.assertEqual(resolve_profile_geometry("RO114.3*4").family, "CHS")
+        self.assertEqual(resolve_profile_geometry("UB254*146*31").family, "I")
+        self.assertEqual(resolve_profile_geometry("PFC200*75*23").family, "U")
+        self.assertEqual(resolve_profile_geometry("W12X26").family, "I")
+        self.assertEqual(resolve_profile_geometry("HSS100*100*6").family, "RHS")
+
+        # Classification of DE/EN plates, nuts and rods
+        self.assertEqual(classify_part(RawPartRecord("BLECH12*300"), self.rules), "PLATE")
+        self.assertEqual(classify_part(RawPartRecord("PLATE15*400"), self.rules), "PLATE")
+        self.assertEqual(classify_part(RawPartRecord("MUTTER_M20"), self.rules), "NUT_M")
+        self.assertEqual(classify_part(RawPartRecord("RD20"), self.rules), "GIJON")
+
+        # Semver comparator
+        self.assertGreater(parse_semver("v1.2.0"), parse_semver("1.1.1"))
+        self.assertEqual(parse_semver("1.2.0"), (1, 2, 0))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            # Independent UI lang vs Report lang persistence
+            db = FerroCoreDatabase(Path(tmp) / "i18n.db")
+            db.save_languages("tr", "de")
+            self.assertEqual(db.load_languages(), ("tr", "de"))
+
+            # Localized Tekla .rpt deployment + stale language cleanup
+            fake_root = Path(tmp) / "Tekla"
+            r26 = fake_root / "2026.0" / "Environments" / "default" / "Steel" / "Detailing" / "ReportsAndTemplates"
+            r26.mkdir(parents=True)
+            install_tekla_integration(fake_root, register_assoc=False, lang="en")
+            self.assertTrue((r26 / "-- Cutting_List.tmetraj.rpt").exists())
+            self.assertTrue((r26 / "-- Proposal_List.tmetraj.rpt").exists())
+            install_tekla_integration(fake_root, register_assoc=False, lang="de")
+            self.assertTrue((r26 / "-- Schnittliste.tmetraj.rpt").exists())
+            self.assertTrue((r26 / "-- Paneelliste.tmetraj.rpt").exists())
+            self.assertFalse((r26 / "-- Cutting_List.tmetraj.rpt").exists())
+
+            # EN & DE Cutting List PDF generation
+            cut = calculate_cutting_list(self.dataset, self.rules, exclude_plates=True)
+            for lc in ("en", "de"):
+                pdf_p = Path(tmp) / f"cut_{lc}.pdf"
+                export_cutting_sheet_to_pdf(self.dataset, cut, pdf_p, lang=lc)
+                self.assertTrue(pdf_p.exists() and pdf_p.read_bytes().startswith(b"%PDF-"))
 
 
 if __name__ == "__main__":

@@ -91,6 +91,9 @@ class RuleSettings:
             "HEA",
             "HEB",
             "HEM",
+            "IPB",
+            "IPBL",
+            "IPBV",
             "INP",
             "IPN",
             "UPE",
@@ -98,29 +101,39 @@ class RuleSettings:
             "UNP",
             "NPU",
             "NPI",
+            "UB",
+            "UC",
+            "PFC",
+            "W",
         ]
     )
     default_other_bar_m: float = 6.0
     plate_prefixes: list[str] = field(
-        default_factory=lambda: ["BLL", "BL", "PL", "PLT", "SAC", "LEVHA"]
+        default_factory=lambda: ["BLL", "BL", "BLECH", "PL", "PLT", "PLATE", "SAC", "LEVHA"]
     )
     purlin_prefixes: list[str] = field(
         default_factory=lambda: ["CC", "Z_ASIK", "C_ASIK"]
     )
     nut_part_prefixes: list[str] = field(
-        default_factory=lambda: ["NUT_M", "NUT-M", "SOMUN_M", "SOMUN-M"]
+        default_factory=lambda: ["NUT_M", "NUT-M", "SOMUN_M", "SOMUN-M", "MUTTER_M", "MUTTER-M"]
     )
     rod_prefixes: list[str] = field(
         default_factory=lambda: [
             "ROD",
+            "RD",
+            "RUND",
             "TIJ",
             "TİJ",
             "GIJON",
             "GİJON",
             "SAPLAMA",
             "ANKRAJ",
+            "ANCHOR",
+            "ANKER",
+            "GEWINDE",
         ]
     )
+    norm_preset: str = "EN_TR"  # "EN_TR" | "DIN_DE" | "BS_UK" | "AISC_US"
     unit_gross_source: str = "AUTO_CATALOG"  # "AUTO_CATALOG" | "TEKLA_GROSS"
     extra_plate_scrap_pct: float = 0.0
     gijon_bar_length_m: float = 1.0

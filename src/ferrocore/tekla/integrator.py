@@ -8,6 +8,7 @@ import winreg
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from ferrocore.i18n import ALL_KNOWN_TEKLA_RPTS, TEKLA_RPT_NAMES, normalize_lang
 from ferrocore.paths import get_install_root, get_resource_path, is_frozen
 
 TEKLA_PROGRAMDATA_ROOT = Path(r"C:\ProgramData\Trimble\Tekla Structures")
@@ -101,9 +102,12 @@ def install_tekla_integration(
     tekla_root: Path = TEKLA_PROGRAMDATA_ROOT,
     *,
     register_assoc: bool = True,
+    lang: str = "tr",
 ) -> TeklaInstallReport:
-    """Auto-detect all installed Tekla versions and deploy FerroCore .rpt templates & macros."""
+    """Auto-detect all installed Tekla versions and deploy localized FerroCore .rpt templates & macros."""
     report = TeklaInstallReport()
+    code = normalize_lang(lang)
+    rpt_names = TEKLA_RPT_NAMES[code]
     tpl_src = get_resource_path("tekla_integration", "templates")
     mac_src = get_resource_path("tekla_integration", "macros")
 
@@ -125,18 +129,28 @@ def install_tekla_integration(
         variant = select_template_variant(ver_name)
         if variant == "v19":
             tpl_pairs = [
-                ("-- Teklif_Listesi_v19.tmetraj.rpt", "-- Teklif_Listesi.tmetraj.rpt"),
-                ("-- Kesim_Listesi_v19.tmetraj.rpt", "-- Kesim_Listesi.tmetraj.rpt"),
-                ("-- Panel_Listesi_v19.tmetraj.rpt", "-- Panel_Listesi.tmetraj.rpt"),
+                ("-- Teklif_Listesi_v19.tmetraj.rpt", rpt_names["teklif"]),
+                ("-- Kesim_Listesi_v19.tmetraj.rpt", rpt_names["kesim"]),
+                ("-- Panel_Listesi_v19.tmetraj.rpt", rpt_names["panel"]),
             ]
         else:
             tpl_pairs = [
-                ("-- Teklif_Listesi.tmetraj.rpt", "-- Teklif_Listesi.tmetraj.rpt"),
-                ("-- Kesim_Listesi.tmetraj.rpt", "-- Kesim_Listesi.tmetraj.rpt"),
-                ("-- Panel_Listesi.tmetraj.rpt", "-- Panel_Listesi.tmetraj.rpt"),
+                ("-- Teklif_Listesi.tmetraj.rpt", rpt_names["teklif"]),
+                ("-- Kesim_Listesi.tmetraj.rpt", rpt_names["kesim"]),
+                ("-- Panel_Listesi.tmetraj.rpt", rpt_names["panel"]),
             ]
 
+        active_dst_names = {dst for _, dst in tpl_pairs}
         for rpt_dir in _find_reports_dirs(ver_dir):
+            # Remove stale templates from other languages so Tekla's Reports list stays clean
+            for old_name in ALL_KNOWN_TEKLA_RPTS:
+                if old_name not in active_dst_names:
+                    stale = rpt_dir / old_name
+                    if stale.exists():
+                        try:
+                            stale.unlink()
+                        except Exception:
+                            pass
             for src_name, dst_name in tpl_pairs:
                 s = tpl_src / src_name
                 if not s.exists():
@@ -149,10 +163,22 @@ def install_tekla_integration(
 
         mac_dir = _find_macros_dir(ver_dir)
         if mac_dir and mac_src.exists():
+            tpl_stem_map = {
+                "FerroCore_Teklif.cs": ("-- Teklif_Listesi.tmetraj", rpt_names["teklif"][:-4]),
+                "FerroCore_Kesim.cs": ("-- Kesim_Listesi.tmetraj", rpt_names["kesim"][:-4]),
+                "FerroCore_Panel.cs": ("-- Panel_Listesi.tmetraj", rpt_names["panel"][:-4]),
+            }
             for mf in mac_src.iterdir():
                 if mf.is_file() and mf.suffix.lower() in (".cs", ".bmp"):
                     try:
-                        shutil.copy2(mf, mac_dir / mf.name)
+                        dst_mac = mac_dir / mf.name
+                        if mf.name in tpl_stem_map:
+                            old_stem, new_stem = tpl_stem_map[mf.name]
+                            txt = mf.read_text(encoding="utf-8")
+                            txt = txt.replace(old_stem, new_stem)
+                            dst_mac.write_text(txt, encoding="utf-8")
+                        else:
+                            shutil.copy2(mf, dst_mac)
                         if mf.suffix.lower() == ".cs":
                             report.macros_deployed.append(f"{ver_name}: {mf.name}")
                     except Exception as exc:

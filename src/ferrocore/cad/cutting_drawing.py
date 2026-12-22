@@ -10,6 +10,7 @@ from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen, Q
 from PySide6.QtWidgets import QWidget
 
 from ferrocore.core.profile_catalog import ProfileGeometry, resolve_profile_geometry
+from ferrocore.i18n import normalize_lang, t
 
 
 def _fmt_mm(val: float) -> str:
@@ -113,6 +114,7 @@ def draw_cross_section(
     forced_y_center: Optional[float] = None,
     top_view: bool = False,
     section_title: str = "",
+    lang: str = "tr",
 ) -> None:
     """Draw a true-proportion 2D CAD cross-section synchronized 1:1 with the elevation view.
 
@@ -408,6 +410,7 @@ def draw_cross_section(
         painter.setFont(f_tag)
         painter.setPen(QPen(muted))
 
+        lc = normalize_lang(lang)
         top_lbl = ""
         bot_lbl = ""
         left_lbl = ""
@@ -415,18 +418,18 @@ def draw_cross_section(
         if top_view:
             # TRUE ÜST GÖRÜNÜŞ: -Z (SIRT) UP, +Z (AĞIZ) DOWN, -Y (ALT) LEFT, +Y (ÜST) RIGHT
             if fam in ("U", "L", "C"):
-                top_lbl, bot_lbl = "SIRT", "AĞIZ"
-            left_lbl, right_lbl = "ALT", "ÜST"
+                top_lbl, bot_lbl = t("cad_back", lc), t("cad_open", lc)
+            left_lbl, right_lbl = t("cad_bot", lc), t("cad_top", lc)
         else:
             # YAN GÖRÜNÜŞ: +Y (ÜST) UP, -Y (ALT) DOWN, -Z (SIRT) LEFT, +Z (AĞIZ) RIGHT
             if fam in ("I", "U", "C"):
-                top_lbl, bot_lbl = "ÜST BAŞLIK", "ALT BAŞLIK"
+                top_lbl, bot_lbl = t("cad_top_flange", lc), t("cad_bot_flange", lc)
             elif fam == "T":
-                top_lbl, bot_lbl = "ÜST BAŞLIK", "ALT"
+                top_lbl, bot_lbl = t("cad_top_flange", lc), t("cad_bot", lc)
             else:
-                top_lbl, bot_lbl = "ÜST", "ALT"
+                top_lbl, bot_lbl = t("cad_top", lc), t("cad_bot", lc)
             if fam in ("U", "L", "C"):
-                left_lbl, right_lbl = "SIRT", "AĞIZ"
+                left_lbl, right_lbl = t("cad_back", lc), t("cad_open", lc)
 
         has_top_lbl = False
         has_bot_lbl = False
@@ -718,6 +721,7 @@ def _draw_single_elevation(
     forced_y_center: Optional[float] = None,
     px_per_mm: Optional[float] = None,
     section_label: str = "",
+    lang: str = "tr",
 ) -> None:
     """Draw one horizontal elevation with true bevel cuts, synchronized 1:1 wall/flange lines, ISO A-A cut & mm chalk dimensions."""
     fg = QColor("#0F172A" if print_mode or not dark else "#F8FAFC")
@@ -838,14 +842,15 @@ def _draw_single_elevation(
     painter.restore()
 
     # Orientation edge labels on the elevation view for EVERY profile
+    lc = normalize_lang(lang)
     if not compact:
         elev_top_lbl = ""
         elev_bot_lbl = ""
         if top_view:
             if geom.family in ("U", "L", "C"):
-                elev_top_lbl, elev_bot_lbl = "SIRT", "AĞIZ"
+                elev_top_lbl, elev_bot_lbl = t("cad_back", lc), t("cad_open", lc)
         else:
-            elev_top_lbl, elev_bot_lbl = "ÜST", "ALT"
+            elev_top_lbl, elev_bot_lbl = t("cad_top", lc), t("cad_bot", lc)
 
         if elev_top_lbl and elev_bot_lbl:
             f_orient = QFont("Segoe UI")
@@ -936,7 +941,7 @@ def _draw_single_elevation(
         )
     bot_lbl = f"{_fmt_mm(l_bot_mm)} mm"
     if l_bot_mm == int(round(length_mm)) and (top_l > 0 or top_r > 0) and not compact:
-        bot_lbl = f"{_fmt_mm(l_bot_mm)} mm (TAM BOY)"
+        bot_lbl = f"{_fmt_mm(l_bot_mm)} mm ({t('pdf_full_len', lc)})"
     if abs(ang1) <= 0.05 and abs(ang2) <= 0.05:
         f_sq = QFont("Segoe UI")
         f_sq.setPointSizeF(f_pt)
@@ -971,6 +976,7 @@ def _draw_synchronized_view_pair(
     dark: bool,
     scale_pt: float,
     print_mode: bool,
+    lang: str = "tr",
 ) -> None:
     """Draw ONE cross-section + elevation pair at IDENTICAL 1:1 scale & vertical alignment."""
     compact = scale_pt <= 1.25 and elev_rect.width() < 260.0
@@ -1001,7 +1007,7 @@ def _draw_synchronized_view_pair(
     bar_h = vert_mm * px_per_mm
     cy = elev_rect.top() + title_h + top_band + (elev_rect.height() - title_h - cap_h - top_band - bot_band) / 2.0
 
-    sec_title = f"KESİT {sec_label}-{sec_label}" if (sec_label and not compact) else ""
+    sec_title = f"{t('cad_section', lang)} {sec_label}-{sec_label}" if (sec_label and not compact) else ""
     draw_cross_section(
         painter,
         sec_rect,
@@ -1013,6 +1019,7 @@ def _draw_synchronized_view_pair(
         forced_y_center=cy,
         top_view=top_view,
         section_title=sec_title,
+        lang=lang,
     )
     _draw_single_elevation(
         painter,
@@ -1031,6 +1038,7 @@ def _draw_synchronized_view_pair(
         forced_y_center=cy,
         px_per_mm=px_per_mm,
         section_label=sec_label if not compact else "",
+        lang=lang,
     )
 
 
@@ -1048,6 +1056,7 @@ def draw_cutting_pair(
     dark: bool = False,
     scale_pt: float = 1.0,
     print_mode: bool = False,
+    lang: str = "tr",
 ) -> None:
     """Draw synchronized 1:1 cross-section + elevation pair(s) with ISO 128-40 A-A section cut."""
     painter.save()
@@ -1075,11 +1084,12 @@ def draw_cutting_pair(
             e1z,
             e2z,
             top_view=False,
-            view_title="1. KESİM — YAN GÖRÜNÜŞ",
+            view_title=t("cad_cut1_side", lang),
             sec_label="A",
             dark=dark,
             scale_pt=sub_scale,
             print_mode=print_mode,
+            lang=lang,
         )
         _draw_synchronized_view_pair(
             painter,
@@ -1090,11 +1100,12 @@ def draw_cutting_pair(
             e1y,
             e2y,
             top_view=True,
-            view_title="2. KESİM (90° ÇEVİR) — ÜST GÖRÜNÜŞ",
+            view_title=t("cad_cut2_top", lang),
             sec_label="B",
             dark=dark,
             scale_pt=sub_scale,
             print_mode=print_mode,
+            lang=lang,
         )
     elif has_y:
         _draw_synchronized_view_pair(
@@ -1106,11 +1117,12 @@ def draw_cutting_pair(
             e1y,
             e2y,
             top_view=True,
-            view_title="ÜST GÖRÜNÜŞ",
+            view_title=t("cad_top_view", lang),
             sec_label="A",
             dark=dark,
             scale_pt=scale_pt,
             print_mode=print_mode,
+            lang=lang,
         )
     else:
         _draw_synchronized_view_pair(
@@ -1122,11 +1134,12 @@ def draw_cutting_pair(
             e1z,
             e2z,
             top_view=False,
-            view_title="YAN GÖRÜNÜŞ",
+            view_title=t("cad_side_view", lang),
             sec_label="A",
             dark=dark,
             scale_pt=scale_pt,
             print_mode=print_mode,
+            lang=lang,
         )
 
     painter.restore()
@@ -1145,6 +1158,7 @@ def draw_cutting_elevation(
     dark: bool = False,
     scale_pt: float = 1.0,
     print_mode: bool = False,
+    lang: str = "tr",
 ) -> None:
     """Draw 2D saw-cutting elevation(s) showing Z (YAN/Gövde) and/or Y (ÜST/Başlık) bevels & chalk dimensions."""
     painter.save()

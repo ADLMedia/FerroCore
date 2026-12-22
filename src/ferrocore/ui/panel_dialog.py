@@ -16,6 +16,8 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
+from ferrocore.i18n import fmt_int, normalize_lang, t
+
 
 def _fmt_num(val: float, decimals: int = 2) -> str:
     s = f"{val:,.{decimals}f}"
@@ -31,10 +33,12 @@ class PanelRenameDialog(QDialog):
         saved_map: dict[str, str] | None = None,
         *,
         project_label: str = "",
+        lang: str = "tr",
         parent=None,
     ) -> None:
         super().__init__(parent)
-        self.setWindowTitle("FerroCore — Panel İsimlendirme")
+        lc = normalize_lang(lang)
+        self.setWindowTitle(t("panel_dlg_title", lc))
         self.setMinimumSize(680, 380)
         self.resize(740, min(560, 220 + len(panel_profiles) * 44))
 
@@ -46,20 +50,20 @@ class PanelRenameDialog(QDialog):
         root.setContentsMargins(20, 18, 20, 18)
         root.setSpacing(12)
 
-        lbl_title = QLabel("Panel İsimlerini Belirleyin")
+        lbl_title = QLabel(t("panel_dlg_hdr", lc))
         lbl_title.setObjectName("pageTitle")
         root.addWidget(lbl_title)
 
         sub_txt = (
-            f"Proje: {project_label}  •  " if project_label else ""
-        ) + f"Modelde {len(self._profiles)} adet PNL profili bulundu. PDF listesinde görünecek isimleri girin:"
+            f"{t('pdf_project', lc)}: {project_label}  •  " if project_label else ""
+        ) + t("panel_dlg_sub", lc, count=len(self._profiles))
         lbl_sub = QLabel(sub_txt)
         lbl_sub.setObjectName("pageSub")
         lbl_sub.setWordWrap(True)
         root.addWidget(lbl_sub)
 
         tbl = QTableWidget(len(self._profiles), 3)
-        tbl.setHorizontalHeaderLabels(["Tekla Profili", "Miktar / Toplam Boy", "Yeni İsim (Panel Listesi PDF)"])
+        tbl.setHorizontalHeaderLabels([t("panel_dlg_c0", lc), t("panel_dlg_c1", lc), t("panel_dlg_c2", lc)])
         tbl.verticalHeader().setVisible(False)
         tbl.verticalHeader().setDefaultSectionSize(38)
         tbl.setSelectionMode(QTableWidget.SelectionMode.NoSelection)
@@ -78,7 +82,7 @@ class PanelRenameDialog(QDialog):
             tbl.setItem(row_idx, 0, it_prof)
 
             tot_mm = int(round(tot_m * 1000.0))
-            it_qty = QTableWidgetItem(f"{qty} adet  •  {tot_mm:,} mm".replace(",", "."))
+            it_qty = QTableWidgetItem(f"{qty} {t('pdf_pcs', lc)}  •  {fmt_int(tot_mm, lc)} mm")
             it_qty.setFlags(Qt.ItemFlag.ItemIsEnabled)
             it_qty.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
             tbl.setItem(row_idx, 1, it_qty)
@@ -100,12 +104,12 @@ class PanelRenameDialog(QDialog):
         btn_row = QHBoxLayout()
         btn_row.addStretch(1)
 
-        btn_cancel = QPushButton("İptal")
+        btn_cancel = QPushButton(t("btn_cancel", lc))
         btn_cancel.setFixedWidth(105)
         btn_cancel.clicked.connect(self.reject)
         btn_row.addWidget(btn_cancel)
 
-        btn_ok = QPushButton("PDF Oluştur")
+        btn_ok = QPushButton(t("btn_create_pdf", lc))
         btn_ok.setObjectName("primaryBtn")
         btn_ok.setDefault(True)
         btn_ok.setFixedWidth(145)
