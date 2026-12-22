@@ -282,6 +282,10 @@ def main(argv: list[str] | None = None) -> int:
             initial_file = candidate
             break
 
+    # A project file always opens in the window, whatever its name contains
+    if initial_file is not None and initial_file.suffix.lower() == ".ferro":
+        force_gui = True
+
     # DIRECT PANEL RENAME DIALOG -> PDF MODE: When -- Panel_Listesi.tmetraj.rpt is triggered!
     if initial_file is not None and not force_gui and (force_panel_pdf or _is_panel_tmetraj(initial_file)):
         try:

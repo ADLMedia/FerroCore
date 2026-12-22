@@ -68,7 +68,7 @@ def _find_macros_dir(ver_dir: Path) -> Path | None:
 
 
 def register_file_association(exe_path: Path | None = None) -> bool:
-    """Register .tmetraj -> FerroCore.exe in HKCU\\Software\\Classes (zero admin required)."""
+    """Register .tmetraj and .ferro -> FerroCore.exe in HKCU\\Software\\Classes (zero admin required)."""
     if exe_path is None:
         exe_path = Path(sys.executable).resolve() if is_frozen() else (get_install_root() / "run.py")
 
@@ -91,6 +91,14 @@ def register_file_association(exe_path: Path | None = None) -> bool:
             winreg.SetValueEx(k, "", 0, winreg.REG_SZ, icon_val)
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, r"Software\Classes\FerroCore.Document\shell\open\command") as k:
             winreg.SetValueEx(k, "", 0, winreg.REG_SZ, cmd)
+        for sub_key, value in (
+            (r"Software\Classes\.ferro", "FerroCore.Project"),
+            (r"Software\Classes\FerroCore.Project", "FerroCore Projesi"),
+            (r"Software\Classes\FerroCore.Project\DefaultIcon", icon_val),
+            (r"Software\Classes\FerroCore.Project\shell\open\command", cmd),
+        ):
+            with winreg.CreateKey(winreg.HKEY_CURRENT_USER, sub_key) as k:
+                winreg.SetValueEx(k, "", 0, winreg.REG_SZ, value)
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, r"Software\FerroCore") as k:
             winreg.SetValueEx(k, "InstallDir", 0, winreg.REG_SZ, str(exe_path.parent))
         return True

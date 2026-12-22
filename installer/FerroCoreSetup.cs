@@ -13,7 +13,7 @@ namespace FerroCoreInstaller
     static class Program
     {
         public const string AppName = "FerroCore";
-        public const string AppVersion = "1.2.3";
+        public const string AppVersion = "1.3.0";
         public const string PayloadRes = "FerroCore_Payload.zip";
 
         [STAThread]
@@ -197,6 +197,15 @@ namespace FerroCoreInstaller
             using (RegistryKey k = Registry.CurrentUser.CreateSubKey(@"Software\Classes\FerroCore.Document\shell\open\command"))
                 k.SetValue("", "\"" + exePath + "\" \"%1\"");
 
+            using (RegistryKey k = Registry.CurrentUser.CreateSubKey(@"Software\Classes\.ferro"))
+                k.SetValue("", "FerroCore.Project");
+            using (RegistryKey k = Registry.CurrentUser.CreateSubKey(@"Software\Classes\FerroCore.Project"))
+                k.SetValue("", "FerroCore Projesi");
+            using (RegistryKey k = Registry.CurrentUser.CreateSubKey(@"Software\Classes\FerroCore.Project\DefaultIcon"))
+                k.SetValue("", "\"" + exePath + "\",0");
+            using (RegistryKey k = Registry.CurrentUser.CreateSubKey(@"Software\Classes\FerroCore.Project\shell\open\command"))
+                k.SetValue("", "\"" + exePath + "\" \"%1\"");
+
             using (RegistryKey k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\FerroCore"))
             {
                 k.SetValue("DisplayName", AppName + " " + AppVersion);
@@ -264,6 +273,8 @@ namespace FerroCoreInstaller
             catch { }
 
             try { Registry.CurrentUser.DeleteSubKeyTree(@"Software\FerroCore", false); } catch { }
+            try { Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\.ferro", false); } catch { }
+            try { Registry.CurrentUser.DeleteSubKeyTree(@"Software\Classes\FerroCore.Project", false); } catch { }
             try { Registry.CurrentUser.DeleteSubKeyTree(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\FerroCore", false); } catch { }
 
             if (!string.IsNullOrEmpty(installDir) && Directory.Exists(installDir))
