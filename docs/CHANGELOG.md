@@ -2,6 +2,14 @@
 
 Bu dosya **FerroCore** projesindeki tüm önemli değişiklikleri [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) ve [Semantic Versioning](https://semver.org/) standartlarına uygun olarak belgeler.
 
+## [1.2.2] - 2026-12-22
+
+### İyileştirmeler (Changed)
+- **EN/DE Çoklu Dil & Önizleme Cilaları:**
+  - `cutting_drawing.py` üzerinde üst ölçü çizgisindeki `(TAM BOY)` ve kesit altı kalınlık notu (`tw/tf`) EN/DE dillerine bağlandı.
+  - `main_window.py` ana metraj KPI kartları, tablo başlıkları ve satır çıkarma (`✕`) düğmesi dil değişimine tam uyumlu hale getirildi.
+  - İngilizce `README.md` için yerel İngilizce arayüz ve 2D CAD önizleme görselleri (`docs/images/en/`) eklendi.
+
 ## [1.2.1] - 2026-12-22
 
 ### İyileştirmeler (Changed)
@@ -72,6 +80,7 @@ Bu dosya **FerroCore** projesindeki tüm önemli değişiklikleri [Keep a Change
 - **Sürüm Kontrollü SQLite Veritabanı (`data/database.py`):** `%LOCALAPPDATA%\FerroCore\ferrocore.db` üzerinde `schema_migrations` (`v1`), `app_settings`, `warehouse_stock`, `recent_projects`, `export_history` ve `custom_profiles` tabloları.
 - **Tek Tık Windows Kurulum Sihirbazı (`FerroCore_Setup_v1.0.0.exe`):** PyInstaller standalone `FerroCore.exe` (7 çözünürlüklü gömülü Win32 ikonu) + bağımlılıksız Windows GUI kurulum/kaldırma paketi (`installer/FerroCoreSetup.cs` & `installer/ferrocore.iss`).
 
+[1.2.2]: https://github.com/ADLMedia/FerroCore/releases/tag/v1.2.2
 [1.2.1]: https://github.com/ADLMedia/FerroCore/releases/tag/v1.2.1
 [1.2.0]: https://github.com/ADLMedia/FerroCore/releases/tag/v1.2.0
 [1.1.1]: https://github.com/ADLMedia/FerroCore/releases/tag/v1.1.1
