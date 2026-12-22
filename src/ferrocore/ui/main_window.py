@@ -51,7 +51,9 @@ from ferrocore.core.calculator import (
 )
 from ferrocore.cad.cutting_drawing import CuttingPreviewWidget
 from ferrocore.exporters.excel_exporter import export_estimation_to_xlsx
+from ferrocore.exporters.pdf_cut_plan import export_cut_plan_to_pdf
 from ferrocore.exporters.pdf_cutting_sheet import export_cutting_sheet_to_pdf
+from ferrocore.core.cut_plan import build_cut_plan
 from ferrocore.exporters.pdf_panel_list import export_panel_list_to_pdf
 from ferrocore.core.profile_catalog import resolve_profile_geometry
 from ferrocore.core.models import (
@@ -914,6 +916,11 @@ class MainWindow(QMainWindow):
         self.btn_side_cut_pdf.setObjectName("cutExportCta")
         self.btn_side_cut_pdf.clicked.connect(self._on_export_cutting_pdf)
         lay.addWidget(self.btn_side_cut_pdf)
+
+        self.btn_side_cut_plan = QPushButton(t("btn_cut_plan", self.ui_lang))
+        self.btn_side_cut_plan.setObjectName("cutExportCta")
+        self.btn_side_cut_plan.clicked.connect(self._on_export_cut_plan)
+        lay.addWidget(self.btn_side_cut_plan)
 
         self.btn_side_excel = QPushButton(t("btn_excel_export", self.ui_lang))
         self.btn_side_excel.setObjectName("exportCta")
@@ -2073,6 +2080,21 @@ class MainWindow(QMainWindow):
         form.addRow("Diğer Profiller Varsayılan Boy:", self.spn_other_bar)
         form.addRow("Plaka Profil Önekleri:", self.ed_plate_pref)
         form.addRow("Gijon Ticari Boyu:", self.spn_gijon_bar)
+
+        self.spn_saw_kerf = QDoubleSpinBox()
+        self.spn_saw_kerf.setRange(0.0, 10.0)
+        self.spn_saw_kerf.setDecimals(1)
+        self.spn_saw_kerf.setSuffix(" mm")
+        self.spn_saw_kerf.setValue(self.rules.saw_kerf_mm)
+        form.addRow("Kesim Planı — Testere Payı:", self.spn_saw_kerf)
+
+        self.spn_min_splice = QDoubleSpinBox()
+        self.spn_min_splice.setRange(0.0, 1500.0)
+        self.spn_min_splice.setDecimals(0)
+        self.spn_min_splice.setSingleStep(50.0)
+        self.spn_min_splice.setSuffix(" mm")
+        self.spn_min_splice.setValue(self.rules.min_splice_mm)
+        form.addRow("Kesim Planı — En Kısa Ek Parçası:", self.spn_min_splice)
         form.addRow("Sipariş Brüt Ağırlık Kaynağı:", self.cmb_gross_src)
 
         btn_row = QHBoxLayout()
@@ -3666,6 +3688,7 @@ class MainWindow(QMainWindow):
         self.btn_side_open.setText(t("btn_open_report", lc))
         self.btn_side_panel_pdf.setText(t("btn_panel_pdf", lc))
         self.btn_side_cut_pdf.setText(t("btn_cutting_pdf", lc))
+        self.btn_side_cut_plan.setText(t("btn_cut_plan", lc))
         self.btn_side_excel.setText(t("btn_excel_export", lc))
         self.btn_clear_stock.setText(t("btn_reset_stock", lc))
         self.btn_theme.setText(t("btn_light_theme", lc) if self.is_dark_mode else t("btn_dark_theme", lc))
@@ -3785,6 +3808,8 @@ class MainWindow(QMainWindow):
             x.strip().upper() for x in self.ed_plate_pref.text().split(",") if x.strip()
         ]
         self.rules.gijon_bar_length_m = self.spn_gijon_bar.value()
+        self.rules.saw_kerf_mm = self.spn_saw_kerf.value()
+        self.rules.min_splice_mm = self.spn_min_splice.value()
         self.rules.unit_gross_source = self.cmb_gross_src.currentData() or "AUTO_CATALOG"
         try:
             self.db.save_rules(self.rules)
@@ -3941,6 +3966,37 @@ class MainWindow(QMainWindow):
             QMessageBox.critical(self, "Kesim Föyü PDF Hatası", f"PDF oluşturulamadı:\n{exc}")
             return
         self.status_bar.showMessage(f"Kesim Föyü PDF açılıyor: {out_path}", 8000)
+        self._open_file_os(out_path)
+
+    def _on_export_cut_plan(self) -> None:
+        project = self.dataset.metadata.title2 or self.dataset.metadata.project_name
+        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        out_path = self._default_export_dir() / f"{self._safe_slug(project)}_Kesim_Plani_{stamp}.pdf"
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            plan = build_cut_plan(
+                self.dataset,
+                self.rules,
+                self.filters,
+                stock=self.stock_repo,
+                profile_filter=self.cmb_cut_profile.currentData() or "",
+            )
+            if plan.groups:
+                export_cut_plan_to_pdf(
+                    self.dataset, plan, out_path, company=self.company_profile, lang=self.report_lang
+                )
+        except Exception as exc:
+            QApplication.restoreOverrideCursor()
+            QMessageBox.critical(self, "Kesim Planı PDF Hatası", f"PDF oluşturulamadı:\n{exc}")
+            return
+        QApplication.restoreOverrideCursor()
+        if not plan.groups:
+            QMessageBox.information(self, "Kesim Planı", "Kesim planına alınacak profil bulunamadı.")
+            return
+        self.db.record_export(
+            "KESIM_PLANI_PDF", project, out_path, piece_count=sum(g.part_count for g in plan.groups)
+        )
+        self.status_bar.showMessage(f"Kesim Planı PDF açılıyor: {out_path}", 8000)
         self._open_file_os(out_path)
 
     def _on_export_panel_pdf(self) -> None:
