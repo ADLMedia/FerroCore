@@ -52,6 +52,16 @@ FerroCore tamamen bağımsız bir Windows uygulamasıdır; **Python veya herhang
 
 ---
 
+### Proje Dosyası (`.ferro`)
+
+1. Teklifi hazırladıktan sonra sol menüden **Proje Dosyası → Projeyi Kaydet** deyin. Program model klasörünü önerir; sonraki değişiklikler kendiliğinden kaydedilir.
+2. Dosyayı bir iş arkadaşınıza gönderin. FerroCore kuruluysa çift tıklayarak aynı stok, boy ve fiyatlarla açar.
+3. Dışarıya gönderirken **Fiyatsız Kopya Kaydet** seçeneğini kullanın.
+4. Aynı modelden yeni rapor aldığınızda program parça listesini güncellemeyi önerir. Yalnızca seçili parçaların raporunu aldıysanız **Projeye Dokunma, Ayrı Aç** deyin.
+5. Yeni revizyon için eski `.ferro` dosyasını açıp **Listeyi Güncelle** ile yeni modelin raporunu seçin.
+
+---
+
 ## 4. Atölye 2D Kesim Föyü PDF'ini Okuma Rehberi
 
 Kesim Föyü yazıcıdan siyah-beyaz veya renkli çıktı alındığında minimum mürekkep harcayacak şekilde tasarlanmıştır:

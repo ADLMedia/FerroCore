@@ -38,6 +38,7 @@
 
 - **Mehrsprachig (`DE` / `EN` / `TR`) & getrennte Berichtssprache:** Programmsprache und Ausgabe-/Berichtssprache lassen sich unabhängig wählen. Ein Sprachwechsel in den Einstellungen aktualisiert auch die Tekla-`.rpt`-Vorlagen automatisch.
 - **DIN / EN / BS / AISC Stahlnormen:** Integrierter Profilkatalog für **DIN/EN** (`IPE`, `HEA/HEB/HEM`, `IPB/IPBl/IPBv`, `UPN/UPE`, `U100..400`, `QRO`, `RRW`, `RO/ROR`, `L`, `T`, `RD`, `BLECH`), **BS/UK** (`UB`, `UC`, `PFC`, `RSA`) und **AISC/US** (`W`, `WT`, `MC`, `HSS`, `PIPE`).
+- **Projektdatei (`.ferro`):** Teileliste, Lager, Stangenlängen, Preise und Regeln in einer Datei; speichert automatisch und lässt sich ohne Tekla weitergeben.
 - **Direkte 2D-CAD-Schnittliste (PDF):** Startet im Hintergrund ohne Fenster, erzeugt 300-DPI-A4-Vektor-PDF mit maßstabsgetreuen Schnitten (`SCHNITT A-A`), Außenmaßen (`H`, `B`, `Ø`), Orientierungsmarken (`OBEN`/`UNTEN`/`RÜCKEN`/`OFFEN`) und **90°-Doppelwinkel-Karten**.
 - **Paneelliste (PDF für `PNL*`-Profile):** Erkennt `PNL*`-Profile automatisch, ermöglicht eine schnelle Umbenennung im Dialog und erstellt eine übersichtliche mm-Paneelliste.
 - **Firmendaten, Logo & Signatur:** Zentral unter *Einstellungen* konfigurierbar (`%LOCALAPPDATA%\FerroCore\branding\`).
