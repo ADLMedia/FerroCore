@@ -127,3 +127,4 @@ Licensed under the **MIT License** — see [LICENSE](LICENSE) and [docs/THIRD_PA
 ## ADLMedia Tekla Tools
 - [**TeklaDowngrader**](https://github.com/ADLMedia/TeklaDowngrader) — Windows desktop tool that converts newer Tekla Structures models (2016–2026+) to Tekla Structures 19.0 format.
 - [**Lyta**](https://github.com/ADLMedia/Lyta) — Converts Tekla NC files for ProNest or DXF-based nesting software.
+- **[TeklaSteelStair](https://github.com/ADLMedia/TeklaSteelStair)** — Parametric steel stair & railing plugin suite (SteelStair & SteelStairPro) for Tekla Structures (19.0-2026+).
