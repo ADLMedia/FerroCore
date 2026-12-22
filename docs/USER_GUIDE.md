@@ -74,6 +74,18 @@ Kesim Föyü yazıcıdan siyah-beyaz veya renkli çıktı alındığında minimu
 
 ---
 
+### Kesim Planı PDF (Ekli)
+
+Sol menüdeki **`Kesim Planı PDF (Ekli)`** düğmesi, kalan parçaya yeni boy ekleyerek çalışan atölyeler için testere föyü üretir.
+
+- **Her satır testereye konan malzemedir.** Soldaki sayı yeni boyun numarasıdır; parçalar soldan sağa sırayla kesilir.
+- **Gri bölüm** önceki boydan kalan parça, **kırmızı çizgi** ek yeridir. Sağdaki sayı, sonraki boya aktarılacak kalandır.
+- **Açılı ekte testere çevrilmez:** yeni boyun ucu aynı açıyla kesilip kalan parçanın açılı ucuna kaynatılır, kalan parçanın düz ucu öne gelir.
+- Boy uzunluğu Metraj Özeti'ndeki **Ticari Boy Seçimi**nden, testere payı ve en kısa ek parçası **Ayarlar**dan alınır. Eldeki stok metrajı plandan düşülmez.
+- Gijon, aşık ve paneller plana girmez; ilk sayfada listelenir.
+
+---
+
 ## 5. Sık Karşılaşılan Sorular (SSS)
 
 - **Tekla'da raporu çalıştırdım ama FerroCore açılmadı:**

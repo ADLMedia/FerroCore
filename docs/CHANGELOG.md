@@ -2,6 +2,15 @@
 
 Bu dosya **FerroCore** projesindeki tüm önemli değişiklikleri [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) ve [Semantic Versioning](https://semver.org/) standartlarına uygun olarak belgeler.
 
+## [1.3.0] - 2026-12-22
+
+### Eklenenler (Added)
+- **Kesim Planı PDF (Ekli):** Boydan kalan parçayı çöpe ayırmak yerine ucuna yeni boy ekleyerek çalışan atölyeler için testere föyü. Her satır testereye konan malzemeyi gösterir: önceki boydan kalan, ek yeri, sırayla kesilecek parçalar ve sonraki boya aktarılacak kalan.
+  - Açılı kesimlerde ek aynı açıyla yapılır; yan yana gelen açılı parçalar tek kesimi paylaşır ve testere açısı olabildiğince az değişir.
+  - Ek yeri parça ucuna `Ayarlar`daki en kısa ek parçasından (varsayılan 300 mm) daha yakın düşmez.
+  - İlk sayfada profil bazında alınacak boy adedi, ek sayısı ve son kalan yer alır. TR / EN / DE.
+- `Ayarlar`a testere payı (varsayılan 3 mm) ve en kısa ek parçası eklendi.
+
 ## [1.2.3] - 2026-12-22
 
 ### Düzeltmeler (Fixed)
@@ -86,6 +95,7 @@ Bu dosya **FerroCore** projesindeki tüm önemli değişiklikleri [Keep a Change
 - **Sürüm Kontrollü SQLite Veritabanı (`data/database.py`):** `%LOCALAPPDATA%\FerroCore\ferrocore.db` üzerinde `schema_migrations` (`v1`), `app_settings`, `warehouse_stock`, `recent_projects`, `export_history` ve `custom_profiles` tabloları.
 - **Tek Tık Windows Kurulum Sihirbazı (`FerroCore_Setup_v1.0.0.exe`):** PyInstaller standalone `FerroCore.exe` (7 çözünürlüklü gömülü Win32 ikonu) + bağımlılıksız Windows GUI kurulum/kaldırma paketi (`installer/FerroCoreSetup.cs` & `installer/ferrocore.iss`).
 
+[1.3.0]: https://github.com/ADLMedia/FerroCore/releases/tag/v1.3.0
 [1.2.3]: https://github.com/ADLMedia/FerroCore/releases/tag/v1.2.3
 [1.2.2]: https://github.com/ADLMedia/FerroCore/releases/tag/v1.2.2
 [1.2.1]: https://github.com/ADLMedia/FerroCore/releases/tag/v1.2.1

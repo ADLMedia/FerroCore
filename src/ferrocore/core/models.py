@@ -138,6 +138,8 @@ class RuleSettings:
     unit_gross_source: str = "AUTO_CATALOG"  # "AUTO_CATALOG" | "TEKLA_GROSS"
     extra_plate_scrap_pct: float = 0.0
     gijon_bar_length_m: float = 1.0
+    saw_kerf_mm: float = 3.0
+    min_splice_mm: float = 300.0
     currency: str = "TL"
 
 
