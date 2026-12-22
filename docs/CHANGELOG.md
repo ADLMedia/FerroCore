@@ -2,6 +2,13 @@
 
 Bu dosya **FerroCore** projesindeki tüm önemli değişiklikleri [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) ve [Semantic Versioning](https://semver.org/) standartlarına uygun olarak belgeler.
 
+## [1.2.1] - 2026-12-22
+
+### İyileştirmeler (Changed)
+- **Temiz Başlangıç:** Uygulama doğrudan açıldığında otomatik demo proje yüklemesi kaldırıldı; boş ve temiz çalışma ekranı ile başlar.
+- **Metrajdan Tek Tıkla Profil Silme / Çıkarma:** Metraj Özeti tablosunda her profil satırının yanına `✕` çıkarma düğmesi (ve sağ panelde `Projeden Çıkar (Sil)` + filtre çubuğunda `Silinenleri Geri Al`) eklendi — istenmeyen beton bloklar veya geçici elemanlar projeden tek tıkla çıkarılabilir.
+- **Çift Yönlü `PNL*` Panel İsim Senkronizasyonu:** Panel Listesi diyaloğunda verilen isimler Metraj Özeti / Stok / Excel'e otomatik yansır; Metraj Özeti sağ panelinde `PNL*` profili seçildiğinde yapılan isim düzenlemeleri de SQLite üzerinden Panel Listesi PDF diyaloğuyla anında senkronlanır.
+
 ## [1.2.0] - 2026-12-22
 
 ### Eklenenler (Added)
@@ -65,6 +72,7 @@ Bu dosya **FerroCore** projesindeki tüm önemli değişiklikleri [Keep a Change
 - **Sürüm Kontrollü SQLite Veritabanı (`data/database.py`):** `%LOCALAPPDATA%\FerroCore\ferrocore.db` üzerinde `schema_migrations` (`v1`), `app_settings`, `warehouse_stock`, `recent_projects`, `export_history` ve `custom_profiles` tabloları.
 - **Tek Tık Windows Kurulum Sihirbazı (`FerroCore_Setup_v1.0.0.exe`):** PyInstaller standalone `FerroCore.exe` (7 çözünürlüklü gömülü Win32 ikonu) + bağımlılıksız Windows GUI kurulum/kaldırma paketi (`installer/FerroCoreSetup.cs` & `installer/ferrocore.iss`).
 
+[1.2.1]: https://github.com/ADLMedia/FerroCore/releases/tag/v1.2.1
 [1.2.0]: https://github.com/ADLMedia/FerroCore/releases/tag/v1.2.0
 [1.1.1]: https://github.com/ADLMedia/FerroCore/releases/tag/v1.1.1
 [1.1.0]: https://github.com/ADLMedia/FerroCore/releases/tag/v1.1.0

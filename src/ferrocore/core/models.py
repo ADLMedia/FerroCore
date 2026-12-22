@@ -78,6 +78,7 @@ class FilterCriteria:
     phases: set[str] = field(default_factory=set)
     assemblies: set[str] = field(default_factory=set)
     names: set[str] = field(default_factory=set)
+    excluded_profiles: set[str] = field(default_factory=set)
     split_by_material: bool = False
 
 

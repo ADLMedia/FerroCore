@@ -63,6 +63,7 @@ from ferrocore.core.models import (
     GijonSummaryRow,
     PlateDetailRow,
     PlateSummary,
+    ProjectMetadata,
     RawPartRecord,
     RuleSettings,
     SteelProfileSummaryRow,
@@ -701,7 +702,9 @@ class MainWindow(QMainWindow):
         self._latest_download_url: str = LATEST_RELEASE_WEB
         self.stock_repo: BaseStockRepository = create_stock_repository(persistent=False)
         self.filters = FilterCriteria()
-        self.dataset: TeklaDataset = create_sample_dataset()
+        self.dataset: TeklaDataset = TeklaDataset(
+            metadata=ProjectMetadata(project_name="", scope="", report_date="")
+        )
         self.result: Optional[CalculationResult] = None
         self.cut_result: Optional[CuttingListResult] = None
 
@@ -725,7 +728,7 @@ class MainWindow(QMainWindow):
         else:
             self.load_dataset(
                 self.dataset,
-                status_msg="Örnek proje yüklendi — Tekla'dan veri çekebilir veya rapor açabilirsiniz.",
+                status_msg="Proje yüklenmedi — Tekla'dan veri çekin veya bir .tmetraj raporu açın.",
             )
 
     # =========================================================================
@@ -966,6 +969,11 @@ class MainWindow(QMainWindow):
         fl.addWidget(self.chk_split_mat)
 
         fl.addStretch(1)
+        self.btn_restore_excluded = QPushButton("Silinenleri Geri Al")
+        self.btn_restore_excluded.setVisible(False)
+        self.btn_restore_excluded.clicked.connect(self._on_restore_excluded)
+        fl.addWidget(self.btn_restore_excluded)
+
         btn_reset = QPushButton("Filtreyi Temizle")
         btn_reset.clicked.connect(self._on_reset_filters)
         fl.addWidget(btn_reset)
@@ -979,8 +987,8 @@ class MainWindow(QMainWindow):
         tl = QVBoxLayout(tcard)
         tl.setContentsMargins(8, 8, 8, 8)
 
-        # Col 0: Profil, 1: Gereken, 2: Stok, 3: Sipariş, 4: Birim, 5: Proje Net, 6: Sipariş Brüt, 7: Kalite (LAST!)
-        self.tbl_main = QTableWidget(0, 8)
+        # Col 0: Profil, 1: Gereken, 2: Stok, 3: Sipariş, 4: Birim, 5: Proje Net, 6: Sipariş Brüt, 7: Kalite, 8: Sil
+        self.tbl_main = QTableWidget(0, 9)
         self.tbl_main.setHorizontalHeaderLabels(
             [
                 "Profil / Malzeme",
@@ -991,9 +999,10 @@ class MainWindow(QMainWindow):
                 "Proje Net (kg)",
                 "Sipariş Brüt (kg)",
                 "Kalite",
+                "",
             ]
         )
-        self._configure_table(self.tbl_main, [148, 84, 78, 138, 86, 102, 110, 76])
+        self._configure_table(self.tbl_main, [148, 82, 74, 134, 82, 98, 106, 72, 36])
         self.tbl_main.itemChanged.connect(self._on_main_item_changed)
         self.tbl_main.currentCellChanged.connect(self._on_main_row_selected)
         tl.addWidget(self.tbl_main)
@@ -1098,6 +1107,38 @@ class MainWindow(QMainWindow):
             ],
             bold_keys={"gross_kg", "order"},
         )
+
+        # Cross-synced PNL* panel name editor (shown only when a PNL* profile is selected)
+        self.pnl_rename_section = QWidget()
+        prl = QVBoxLayout(self.pnl_rename_section)
+        prl.setContentsMargins(0, 4, 0, 0)
+        prl.setSpacing(5)
+        lbl_pr = QLabel("PANEL İSMİ (PANEL LİSTESİ İLE SENKRON)")
+        lbl_pr.setObjectName("sectionLbl")
+        prl.addWidget(lbl_pr)
+        pr_row = QHBoxLayout()
+        pr_row.setSpacing(6)
+        self.ed_insp_panel_name = QLineEdit()
+        self.ed_insp_panel_name.setPlaceholderText("Yeni panel ismi...")
+        self.ed_insp_panel_name.returnPressed.connect(self._on_save_insp_panel_name)
+        btn_pr_save = QPushButton("Kaydet")
+        btn_pr_save.setObjectName("pillBtn")
+        btn_pr_save.clicked.connect(self._on_save_insp_panel_name)
+        pr_row.addWidget(self.ed_insp_panel_name, 1)
+        pr_row.addWidget(btn_pr_save)
+        prl.addLayout(pr_row)
+        self.pnl_rename_section.setVisible(False)
+        lay.addWidget(self.pnl_rename_section)
+
+        self.btn_insp_exclude = QPushButton("✕  Projeden Çıkar (Sil)")
+        self.btn_insp_exclude.setStyleSheet(
+            "QPushButton { color: #DC2626; border: 1px solid #FCA5A5; border-radius: 6px; padding: 6px 10px; font-weight: 600; }"
+            "QPushButton:hover { background-color: #FEE2E2; }"
+        )
+        self.btn_insp_exclude.clicked.connect(self._on_insp_exclude_selected)
+        self.btn_insp_exclude.setVisible(False)
+        lay.addWidget(self.btn_insp_exclude)
+
         lay.addStretch(1)
         return card
 
@@ -2339,8 +2380,17 @@ class MainWindow(QMainWindow):
 
     def recalculate_and_refresh(self) -> None:
         self.result = calculate_estimation(
-            self.dataset, self.rules, self.stock_repo, self.filters
+            self.dataset,
+            self.rules,
+            self.stock_repo,
+            self.filters,
+            panel_name_map=self.db.load_panel_name_map(),
         )
+        if hasattr(self, "btn_restore_excluded"):
+            n_ex = len(self.filters.excluded_profiles)
+            self.btn_restore_excluded.setVisible(n_ex > 0)
+            if n_ex > 0:
+                self.btn_restore_excluded.setText(f"Silinenleri Geri Al ({n_ex})")
         self._updating_ui = True
         try:
             self._refresh_sidebar_and_kpis()
@@ -2367,7 +2417,7 @@ class MainWindow(QMainWindow):
         tot = self.result.totals
         ps = self.result.plate_summary
 
-        proj_name = meta.title2 or meta.project_name or "Tekla Projesi"
+        proj_name = meta.title2 or meta.project_name or (t("no_project", self.ui_lang) if not self.dataset.parts else "Tekla Projesi")
         self.lbl_side_proj.setText(proj_name)
         if meta.title1 and meta.title1 != proj_name:
             self.lbl_side_stage.setText(meta.title1)
@@ -2438,6 +2488,17 @@ class MainWindow(QMainWindow):
             self.tbl_main.setItem(idx, 5, self._make_item(_fmt(r_obj.proj_net_kg, 1), align=Qt.AlignmentFlag.AlignRight))
             self.tbl_main.setItem(idx, 6, self._make_item(_fmt(r_obj.order_gross_kg, 1), align=Qt.AlignmentFlag.AlignRight, bold=True))
             self.tbl_main.setItem(idx, 7, self._make_item(r_obj.material or _DASH, align=Qt.AlignmentFlag.AlignCenter))
+            btn_del = QPushButton("✕")
+            btn_del.setToolTip(f"{r_obj.display_name} — Projeden çıkar")
+            btn_del.setFixedSize(26, 24)
+            btn_del.setStyleSheet(
+                "QPushButton { border: none; color: #94A3B8; font-weight: 700; border-radius: 4px; background: transparent; }"
+                "QPushButton:hover { color: #DC2626; background-color: #FEE2E2; }"
+            )
+            btn_del.clicked.connect(
+                lambda _c=False, p=r_obj.profile, d=r_obj.display_name: self._on_exclude_profile(p, d)
+            )
+            self.tbl_main.setCellWidget(idx, 8, btn_del)
 
         # Plate Row ("Plaka Kesimleri")
         p_idx = len(rows)
@@ -2455,6 +2516,7 @@ class MainWindow(QMainWindow):
         self.tbl_main.setItem(p_idx, 5, self._make_item(_fmt(ps.proj_net_kg, 1), align=Qt.AlignmentFlag.AlignRight))
         self.tbl_main.setItem(p_idx, 6, self._make_item(_fmt(ps.order_gross_kg, 1), align=Qt.AlignmentFlag.AlignRight, bold=True))
         self.tbl_main.setItem(p_idx, 7, self._make_item("Detayda", align=Qt.AlignmentFlag.AlignCenter, muted=True))
+        self.tbl_main.setItem(p_idx, 8, self._make_item("", muted=True))
 
         g_idx = p_idx + 1
         self.tbl_main.setItem(g_idx, 0, self._make_item("GENEL TOPLAM", total=True))
@@ -2469,6 +2531,7 @@ class MainWindow(QMainWindow):
         self.tbl_main.setItem(g_idx, 5, self._make_item(_fmt(tot.project_total_net_kg, 1), align=Qt.AlignmentFlag.AlignRight, total=True))
         self.tbl_main.setItem(g_idx, 6, self._make_item(_fmt(tot.project_total_order_gross_kg, 1), align=Qt.AlignmentFlag.AlignRight, total=True))
         self.tbl_main.setItem(g_idx, 7, self._make_item("", total=True))
+        self.tbl_main.setItem(g_idx, 8, self._make_item("", total=True))
 
         if selected_row_idx < 0 and len(rows) > 0:
             selected_row_idx = 0
@@ -2851,12 +2914,16 @@ class MainWindow(QMainWindow):
             self.lbl_insp_meta.setText("Kalite: —")
             self.spn_insp_stock.setEnabled(False)
             self.bar_section.setVisible(False)
+            self.pnl_rename_section.setVisible(False)
+            self.btn_insp_exclude.setVisible(False)
             for lbl in self.bd_labels.values():
                 lbl.setText(_DASH)
             return
 
         self.spn_insp_stock.setEnabled(True)
         if isinstance(obj, PlateSummary):
+            self.pnl_rename_section.setVisible(False)
+            self.btn_insp_exclude.setVisible(False)
             self.lbl_insp_name.setText("Plaka Kesimleri")
             self.lbl_insp_badge.setText("Plaka")
             self.lbl_insp_meta.setText(f"{len(obj.details)} kalınlık grubu • {obj.piece_count} parça")
@@ -2874,6 +2941,13 @@ class MainWindow(QMainWindow):
             self.bd_labels["net_kg"].setText(f"{_fmt(obj.proj_net_kg, 1)} kg")
             self.bd_labels["gross_kg"].setText(f"{_fmt(obj.order_gross_kg, 1)} kg")
             self.bd_labels["area"].setText(f"{_fmt(obj.area_m2, 2)} m²")
+            is_pnl = obj.profile.strip().upper().startswith("PNL")
+            self.pnl_rename_section.setVisible(is_pnl)
+            if is_pnl:
+                saved_map = self.db.load_panel_name_map()
+                cur_pnl_name = saved_map.get(obj.profile, obj.display_name)
+                self.ed_insp_panel_name.setText(cur_pnl_name)
+            self.btn_insp_exclude.setVisible(True)
         else:
             self.lbl_insp_name.setText(obj.display_name)
             self.lbl_insp_badge.setText("Aşık" if obj.group_code == "3_ASIK" else "Profil")
@@ -2895,6 +2969,13 @@ class MainWindow(QMainWindow):
             self.bd_labels["net_kg"].setText(f"{_fmt(obj.proj_net_kg, 1)} kg")
             self.bd_labels["gross_kg"].setText(f"{_fmt(obj.order_gross_kg, 1)} kg")
             self.bd_labels["area"].setText(f"{_fmt(obj.area_m2, 2)} m²")
+            is_pnl = obj.profile.strip().upper().startswith("PNL")
+            self.pnl_rename_section.setVisible(is_pnl)
+            if is_pnl:
+                saved_map = self.db.load_panel_name_map()
+                cur_pnl_name = saved_map.get(obj.profile, obj.display_name)
+                self.ed_insp_panel_name.setText(cur_pnl_name)
+            self.btn_insp_exclude.setVisible(True)
 
     def _sync_stock_inspector(self) -> None:
         if not self.result or "|" not in self._selected_stock_tag:
@@ -3438,6 +3519,41 @@ class MainWindow(QMainWindow):
         )
         self.recalculate_and_refresh()
 
+    def _on_exclude_profile(self, profile: str, display_name: str = "") -> None:
+        prof = (profile or "").strip()
+        if not prof:
+            return
+        self.filters.excluded_profiles.add(prof.upper())
+        if self._selected_main_key.startswith(f"PRO|{prof}"):
+            self._selected_main_key = ""
+        self.recalculate_and_refresh()
+        self.status_bar.showMessage(f"'{display_name or prof}' projeden çıkarıldı (Geri Al ile döndürebilirsiniz).", 5000)
+
+    def _on_insp_exclude_selected(self) -> None:
+        obj = self._find_main_item_by_key(self._selected_main_key)
+        if obj is not None and not isinstance(obj, PlateSummary):
+            self._on_exclude_profile(obj.profile, obj.display_name)
+
+    def _on_restore_excluded(self) -> None:
+        if not self.filters.excluded_profiles:
+            return
+        self.filters.excluded_profiles.clear()
+        self.recalculate_and_refresh()
+        self.status_bar.showMessage("Çıkarılan tüm profiller projeye geri eklendi.", 4000)
+
+    def _on_save_insp_panel_name(self) -> None:
+        obj = self._find_main_item_by_key(self._selected_main_key)
+        if obj is None or isinstance(obj, PlateSummary):
+            return
+        if not obj.profile.strip().upper().startswith("PNL"):
+            return
+        new_name = self.ed_insp_panel_name.text().strip()
+        if not new_name:
+            return
+        self.db.save_panel_name_map({obj.profile: new_name})
+        self.recalculate_and_refresh()
+        self.status_bar.showMessage(f"Panel ismi kaydedildi ve Panel Listesi ile senkronlandı: {new_name}", 5000)
+
     def _on_reset_filters(self) -> None:
         self._updating_ui = True
         try:
@@ -3799,6 +3915,8 @@ class MainWindow(QMainWindow):
             self.db.save_panel_name_map(rename_map)
         except Exception:
             pass
+        # Sync renamed panel labels back into Metraj Özeti immediately!
+        self.recalculate_and_refresh()
         panel_res = calculate_panel_list(self.dataset, rename_map)
         proj_slug = self._safe_slug(proj_lbl)
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")

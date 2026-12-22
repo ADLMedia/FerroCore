@@ -399,9 +399,31 @@ class TeklaMetrajCoreTests(unittest.TestCase):
         from ferrocore.data.database import FerroCoreDatabase
         _tmp_db_dir = tempfile.TemporaryDirectory()
         win = MainWindow(db=FerroCoreDatabase(Path(_tmp_db_dir.name) / 'ui_test.db'))
+        # Startup MUST be clean/empty (no auto-loaded demo project!)
+        self.assertEqual(len(win.dataset.parts), 0)
+        self.assertEqual(len(win.result.profile_rows), 0)
+
+        # Explicitly load sample dataset to verify stock edit, profile exclusion & PNL* cross-sync
+        ds_sample = create_sample_dataset()
+        ds_sample.parts.append(
+            RawPartRecord("PNL40", "B", "RAL9002", "CATI_PNL", "8", "1", "PN1", "A1", 10, 6000.0, 1000.0, 120.0, 120.0, 2.0, 60000000.0)
+        )
+        win.load_dataset(ds_sample)
         self.assertIsNotNone(win.result)
         orig_bars = next(r for r in win.result.profile_rows if r.profile == "HEA300").bar_count
         self.assertEqual(orig_bars, 3)
+
+        # Verify PNL* cross-sync between DB (Panel List) and Metraj Özeti
+        win.db.save_panel_name_map({"PNL40": "40mm Çatı Paneli RAL9002"})
+        win.recalculate_and_refresh()
+        pnl_row = next(r for r in win.result.profile_rows if r.profile == "PNL40")
+        self.assertEqual(pnl_row.display_name, "40mm Çatı Paneli RAL9002")
+
+        # Verify profile exclusion (e.g. removing unwanted concrete block / dummy profile) + restore
+        win._on_exclude_profile("UPN160")
+        self.assertNotIn("UPN160", {r.profile for r in win.result.profile_rows})
+        win._on_restore_excluded()
+        self.assertIn("UPN160", {r.profile for r in win.result.profile_rows})
 
         # Simulate user editing HEA300 stock inline (col 0 = Profil, col 2 = Stok, col 7 = Kalite)
         hea_row = -1

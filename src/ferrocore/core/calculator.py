@@ -146,8 +146,11 @@ def format_nut_part_label(profile: str) -> str:
 
 def _apply_filters(parts: Iterable[RawPartRecord], filters: FilterCriteria) -> list[RawPartRecord]:
     query = filters.search_text.strip().lower()
+    excluded_up = {x.strip().upper() for x in filters.excluded_profiles if x.strip()}
     result: list[RawPartRecord] = []
     for p in parts:
+        if excluded_up and p.profile.strip().upper() in excluded_up:
+            continue
         if filters.materials and p.material not in filters.materials:
             continue
         if filters.classes and p.part_class not in filters.classes:
@@ -202,10 +205,16 @@ def _summarize_linear_group(
     rules: RuleSettings,
     stock_repo: BaseStockRepository,
     split_by_material: bool,
+    panel_name_map: dict[str, str] | None = None,
 ) -> tuple[list[SteelProfileSummaryRow], float]:
     rows: list[SteelProfileSummaryRow] = []
     stock_saved_kg_acc = 0.0
     group_code = "3_ASIK" if category == "PURLIN" else "1_PROFIL"
+    pnl_map_up = {
+        k.strip().upper(): v.strip()
+        for k, v in (panel_name_map or {}).items()
+        if k.strip() and v.strip()
+    }
 
     for (profile, mat_key), items in sorted(
         grouped.items(), key=lambda kv: (kv[0][0].upper(), kv[0][1])
@@ -250,10 +259,11 @@ def _summarize_linear_group(
         no_stock_gross_kg = no_stock_len_m * unit_gross_kg_m
         stock_saved_kg_acc += max(0.0, no_stock_gross_kg - order_gross_kg)
 
+        base_label = pnl_map_up.get(profile.strip().upper(), profile) if profile.strip().upper().startswith("PNL") else profile
         display_name = (
-            f"{profile} ({mat_display})"
+            f"{base_label} ({mat_display})"
             if split_by_material and mat_display
-            else profile
+            else base_label
         )
         if category == "PURLIN" and not display_name.lower().startswith("aşık"):
             display_name = f"Aşık - {display_name}"
@@ -336,6 +346,8 @@ def calculate_estimation(
     rules: RuleSettings,
     stock_repo: BaseStockRepository,
     filters: FilterCriteria | None = None,
+    *,
+    panel_name_map: dict[str, str] | None = None,
 ) -> CalculationResult:
     """Compute complete steel, plate, purlin, gijon, and fastener estimation."""
     active_filters = filters or FilterCriteria()
@@ -367,10 +379,10 @@ def calculate_estimation(
             nut_groups[p.profile.strip()].append(p)
 
     profile_rows, prof_saved_kg = _summarize_linear_group(
-        prof_groups, "PROFIL", rules, stock_repo, active_filters.split_by_material
+        prof_groups, "PROFIL", rules, stock_repo, active_filters.split_by_material, panel_name_map=panel_name_map
     )
     purlin_rows, purlin_saved_kg = _summarize_linear_group(
-        purlin_groups, "PURLIN", rules, stock_repo, active_filters.split_by_material
+        purlin_groups, "PURLIN", rules, stock_repo, active_filters.split_by_material, panel_name_map=panel_name_map
     )
 
     # Plates
