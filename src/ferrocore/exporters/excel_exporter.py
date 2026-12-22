@@ -460,7 +460,9 @@ def _build_cost_paint_sheet(
         ws.set_cell(r, 2, ps.display_name, style=_s("txt_bold", alt))
         ws.set_cell(r, 3, round(ps.area_m2, 2), style=_s("num_2", alt))
         ws.set_cell(r, 4, round(ps.order_gross_kg, 2), style=_s("num_1", alt))
-        ws.set_cell(r, 5, round(ps.unit_price, 2), style="input_num_2")
+        # The total is a live D*E formula, so E must be the average price behind ps.total_cost
+        avg_price = ps.total_cost / ps.order_gross_kg if ps.order_gross_kg > 0 else ps.unit_price
+        ws.set_cell(r, 5, round(avg_price, 6), style="input_num_2")
         ws.set_cell(r, 6, round(ps.total_cost, 2), style=_s("num_2", alt), formula=f"D{r}*E{r}")
         r += 1
 

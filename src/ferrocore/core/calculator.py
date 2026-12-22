@@ -434,12 +434,15 @@ def calculate_estimation(
     )
     plate_saved_kg = max(0.0, sum_detail_scrap_gross - plate_order_gross_kg)
 
-    # If detail-level prices are entered use their sum; otherwise apply global plate unit price
-    detail_cost_sum = sum(d.total_cost for d in plate_details)
-    if detail_cost_sum > 0:
-        plate_cost = detail_cost_sum
-    else:
-        plate_cost = plate_order_gross_kg * global_plate_entry.unit_price
+    # Thickness prices win; rows without one use the global plate price. Global stock is not tied
+    # to a thickness, so it reduces the cost of every row in proportion to its order weight.
+    full_plate_cost = sum(
+        d.order_gross_kg * (d.unit_price if d.unit_price > 0 else global_plate_entry.unit_price)
+        for d in plate_details
+    )
+    plate_cost = (
+        full_plate_cost * (plate_order_gross_kg / sum_detail_order) if sum_detail_order > 0 else 0.0
+    )
 
     plate_summary = PlateSummary(
         key="PLT_GLOBAL",
