@@ -552,7 +552,10 @@ def draw_cross_section(
     painter.setFont(f_lbl)
     painter.setPen(QPen(fg if print_mode else muted))
     if fam in ("I", "U") and not compact:
-        cap = f"{int(round(geom.h))}×{int(round(geom.b))}  (g:{_fmt_t(geom.tw)} / b:{_fmt_t(geom.tf)})"
+        if normalize_lang(lang) == "tr":
+            cap = f"{int(round(geom.h))}×{int(round(geom.b))}  (g:{_fmt_t(geom.tw)} / b:{_fmt_t(geom.tf)})"
+        else:
+            cap = f"{int(round(geom.h))}×{int(round(geom.b))}  (tw:{_fmt_t(geom.tw)} / tf:{_fmt_t(geom.tf)})"
     else:
         cap = geom.dim_label or geom.raw_name
     painter.drawText(
@@ -920,7 +923,7 @@ def _draw_single_elevation(
         )
     top_lbl = f"{_fmt_mm(l_top_mm)} mm"
     if l_top_mm == int(round(length_mm)) and (bot_l > 0 or bot_r > 0) and not compact:
-        top_lbl = f"{_fmt_mm(l_top_mm)} mm (TAM BOY)"
+        top_lbl = f"{_fmt_mm(l_top_mm)} mm ({t('pdf_full_len', lc)})"
     _draw_dim_segment(
         painter, p_tl.x(), p_tr.x(), y_dim_top, y_t, top_lbl,
         above=True, color=dim_col, text_color=fg, scale_pt=scale_pt, font_pt=f_pt,

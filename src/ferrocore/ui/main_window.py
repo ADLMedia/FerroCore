@@ -2489,10 +2489,10 @@ class MainWindow(QMainWindow):
             self.tbl_main.setItem(idx, 6, self._make_item(_fmt(r_obj.order_gross_kg, 1), align=Qt.AlignmentFlag.AlignRight, bold=True))
             self.tbl_main.setItem(idx, 7, self._make_item(r_obj.material or _DASH, align=Qt.AlignmentFlag.AlignCenter))
             btn_del = QPushButton("✕")
-            btn_del.setToolTip(f"{r_obj.display_name} — Projeden çıkar")
+            btn_del.setToolTip(f"{r_obj.display_name} — Remove from project")
             btn_del.setFixedSize(26, 24)
             btn_del.setStyleSheet(
-                "QPushButton { border: none; color: #94A3B8; font-weight: 700; border-radius: 4px; background: transparent; }"
+                "QPushButton { border: none; padding: 0px; margin: 0px; color: #94A3B8; font-size: 10pt; font-weight: 700; border-radius: 4px; background: transparent; }"
                 "QPushButton:hover { color: #DC2626; background-color: #FEE2E2; }"
             )
             btn_del.clicked.connect(
@@ -3671,6 +3671,33 @@ class MainWindow(QMainWindow):
             self.btn_download_update.setText(t("upd_btn_download", lc))
             self.lbl_diag_lang.setText(f"UI: {self.ui_lang.upper()}  |  Report: {self.report_lang.upper()}")
             self.lbl_diag_norm.setText(self.rules.norm_preset)
+        if lc == "en":
+            self.kpi_net.lbl_title.setText("PROJECT NET WEIGHT")
+            self.kpi_gross.lbl_title.setText("ORDER GROSS WEIGHT")
+            self.kpi_plate.lbl_title.setText("PLATES (NET / GROSS)")
+            self.kpi_stock_paint.lbl_title.setText("STOCK SAVINGS & PAINT")
+            self.tbl_main.setHorizontalHeaderLabels(
+                ["Profile / Material", "Required (m)", "Stock (m)", "Order", "Unit (kg/m)", "Project Net (kg)", "Order Gross (kg)", "Grade", ""]
+            )
+            self.btn_insp_exclude.setText("✕  Remove from Project")
+        elif lc == "de":
+            self.kpi_net.lbl_title.setText("PROJEKT-NETTOGEWICHT")
+            self.kpi_gross.lbl_title.setText("BESTELL-BRUTTOGEWICHT")
+            self.kpi_plate.lbl_title.setText("BLECHE (NETTO / BRUTTO)")
+            self.kpi_stock_paint.lbl_title.setText("LAGERABZUG & FLÄCHE")
+            self.tbl_main.setHorizontalHeaderLabels(
+                ["Profil / Material", "Bedarf (m)", "Lager (m)", "Bestellung", "Einheit (kg/m)", "Netto (kg)", "Brutto (kg)", "Güte", ""]
+            )
+            self.btn_insp_exclude.setText("✕  Aus Projekt entfernen")
+        else:
+            self.kpi_net.lbl_title.setText("PROJE NET AĞIRLIĞI")
+            self.kpi_gross.lbl_title.setText("SİPARİŞ BRÜT AĞIRLIĞI")
+            self.kpi_plate.lbl_title.setText("PLAKALAR (NET / BRÜT)")
+            self.kpi_stock_paint.lbl_title.setText("STOK TASARRUFU & BOYA")
+            self.tbl_main.setHorizontalHeaderLabels(
+                ["Profil / Malzeme", "Gereken (m)", "Stok (m)", "Sipariş", "Birim (kg/m)", "Proje Net (kg)", "Sipariş Brüt (kg)", "Kalite", ""]
+            )
+            self.btn_insp_exclude.setText("✕  Projeden Çıkar (Sil)")
 
     def _on_apply_language_settings(self) -> None:
         new_ui = self.cmb_ui_lang.currentData() or "tr"

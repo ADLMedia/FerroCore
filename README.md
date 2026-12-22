@@ -70,13 +70,13 @@ flowchart LR
 ## UI & 2D CAD Cutting List Previews
 
 ### FerroCore Studio — Estimation, Stock Deduction & Commercial Order Workspace
-![FerroCore Studio UI](docs/images/studio-ui-preview.png)
+![FerroCore Studio UI](docs/images/en/studio-ui-preview.png)
 
 ### Single-Axis Angled Cutting Card (`RHS100*100*5` — TOP VIEW & SECTION A-A)
-![Single-Axis 2D CAD Cutting Card](docs/images/cutting-card-single.png)
+![Single-Axis 2D CAD Cutting Card](docs/images/en/cutting-card-single.png)
 
 ### 90° Rotated Dual-Axis Compound Cutting Card (`UPN160` — SIDE + TOP VIEW & SECTIONS A-A / B-B)
-![Dual-Axis 90-Degree Compound 2D CAD Cutting Card](docs/images/cutting-card-compound.png)
+![Dual-Axis 90-Degree Compound 2D CAD Cutting Card](docs/images/en/cutting-card-compound.png)
 
 ---
 
