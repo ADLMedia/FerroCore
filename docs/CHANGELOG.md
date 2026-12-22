@@ -2,6 +2,12 @@
 
 Bu dosya **FerroCore** projesindeki tüm önemli değişiklikleri [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) ve [Semantic Versioning](https://semver.org/) standartlarına uygun olarak belgeler.
 
+## [1.2.3] - 2026-12-22
+
+### Düzeltmeler (Fixed)
+- **Plaka maliyeti:** Kalınlık bazında birim fiyat girildiğinde genel plaka stoğu artık tutardan düşülür. Fiyatı girilmeyen kalınlıklar sıfır yerine genel plaka fiyatıyla hesaplanır.
+- **Excel maliyet tablosu:** Plaka satırı kalınlık fiyatlarının ortalamasını kullanır; dosya Excel'de açıldığında tutar programdakiyle aynı kalır.
+
 ## [1.2.2] - 2026-12-22
 
 ### İyileştirmeler (Changed)
@@ -80,6 +86,7 @@ Bu dosya **FerroCore** projesindeki tüm önemli değişiklikleri [Keep a Change
 - **Sürüm Kontrollü SQLite Veritabanı (`data/database.py`):** `%LOCALAPPDATA%\FerroCore\ferrocore.db` üzerinde `schema_migrations` (`v1`), `app_settings`, `warehouse_stock`, `recent_projects`, `export_history` ve `custom_profiles` tabloları.
 - **Tek Tık Windows Kurulum Sihirbazı (`FerroCore_Setup_v1.0.0.exe`):** PyInstaller standalone `FerroCore.exe` (7 çözünürlüklü gömülü Win32 ikonu) + bağımlılıksız Windows GUI kurulum/kaldırma paketi (`installer/FerroCoreSetup.cs` & `installer/ferrocore.iss`).
 
+[1.2.3]: https://github.com/ADLMedia/FerroCore/releases/tag/v1.2.3
 [1.2.2]: https://github.com/ADLMedia/FerroCore/releases/tag/v1.2.2
 [1.2.1]: https://github.com/ADLMedia/FerroCore/releases/tag/v1.2.1
 [1.2.0]: https://github.com/ADLMedia/FerroCore/releases/tag/v1.2.0
