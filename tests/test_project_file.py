@@ -31,7 +31,7 @@ class ProjectWindowTests(unittest.TestCase):
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(tmp.cleanup)
-        self.dir = Path(tmp.name)
+        self.dir = Path(tmp.name).resolve()  # CI hands out 8.3 short paths
         self.db = FerroCoreDatabase(self.dir / "a.db")
         self.model = self.make_model("Is REV-1")
         # Any dialog a test does not expect must fail it instead of blocking
