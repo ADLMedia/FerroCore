@@ -13,7 +13,7 @@ namespace FerroCoreInstaller
     static class Program
     {
         public const string AppName = "FerroCore";
-        public const string AppVersion = "1.2.2";
+        public const string AppVersion = "1.2.3";
         public const string PayloadRes = "FerroCore_Payload.zip";
 
         [STAThread]
