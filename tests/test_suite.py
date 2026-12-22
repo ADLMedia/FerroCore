@@ -122,6 +122,51 @@ class TeklaMetrajCoreTests(unittest.TestCase):
         self.assertAlmostEqual(res.totals.plates_stock_kg, 40.0, places=2)
         self.assertGreater(res.totals.stock_saved_kg, 0.0)
 
+    def test_plate_cost_uses_thickness_prices_and_global_stock(self) -> None:
+        base = calculate_estimation(self.dataset, self.rules, self.stock).plate_summary
+        self.assertGreater(len(base.details), 1)
+        first, others = base.details[0], base.details[1:]
+        other_kg = sum(d.order_gross_kg for d in others)
+
+        self.stock.set_unit_price("PLT_GLOBAL", 10.0)
+        only_global = calculate_estimation(self.dataset, self.rules, self.stock).plate_summary
+        self.assertAlmostEqual(only_global.total_cost, base.order_gross_kg * 10.0, places=4)
+
+        # A priced thickness must not make the remaining ones free
+        self.stock.set_unit_price(first.key, 20.0)
+        mixed = calculate_estimation(self.dataset, self.rules, self.stock).plate_summary
+        full_cost = first.order_gross_kg * 20.0 + other_kg * 10.0
+        self.assertAlmostEqual(mixed.total_cost, full_cost, places=4)
+
+        # Global stock covering half of the order halves the cost
+        self.stock.set_stock_kg("PLT_GLOBAL", base.order_gross_kg / 2.0)
+        result = calculate_estimation(self.dataset, self.rules, self.stock)
+        self.assertAlmostEqual(result.plate_summary.total_cost, full_cost / 2.0, places=4)
+
+        # Excel recalculates D*E, so weight x price has to give the same total
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "cost.xlsx"
+            export_estimation_to_xlsx(self.dataset, result, self.rules, out)
+            expected = result.plate_summary.total_cost
+            found = False
+            with zipfile.ZipFile(out) as zf:
+                for name in zf.namelist():
+                    if not name.startswith("xl/worksheets/sheet"):
+                        continue
+                    for row in ET.fromstring(zf.read(name)).iter():
+                        if not row.tag.endswith("}row"):
+                            continue
+                        cells = {}
+                        for c in row:
+                            v = next((x.text for x in c if x.tag.endswith("}v")), None)
+                            cells[c.get("r", "").rstrip("0123456789")] = (c.get("t"), v)
+                        try:
+                            kg, price, total = (float(cells[k][1]) for k in "DEF")
+                        except (KeyError, TypeError, ValueError):
+                            continue
+                        found = found or (abs(total - expected) < 0.01 and abs(kg * price - expected) < 0.5)
+            self.assertTrue(found)
+
     def test_filters_and_cp1254_parsing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             t_path = Path(tmp) / "turkish_cp1254.tmetraj"
