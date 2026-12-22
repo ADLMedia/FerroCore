@@ -10,24 +10,28 @@ from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen, Q
 from PySide6.QtWidgets import QWidget
 
 from ferrocore.core.profile_catalog import ProfileGeometry, resolve_profile_geometry
-from ferrocore.i18n import normalize_lang, t
+from ferrocore.i18n import fmt_int, normalize_lang, t
 
 
-def _fmt_mm(val: float) -> str:
-    return f"{int(round(val)):,}".replace(",", ".")
+def _fmt_mm(val: float, lang: str = "tr") -> str:
+    return fmt_int(val, lang)
 
 
-def _fmt_deg_val(val: float) -> str:
+def _fmt_deg_val(val: float, lang: str = "tr") -> str:
     av = abs(val)
     if abs(av - round(av)) < 0.05:
         return f"{int(round(av))}°"
-    return f"{av:.1f}°"
+    s = f"{av:.1f}"
+    if normalize_lang(lang) != "en":
+        s = s.replace(".", ",")
+    return f"{s}°"
 
 
-def _fmt_t(val: float) -> str:
+def _fmt_t(val: float, lang: str = "tr") -> str:
     if abs(val - round(val)) < 1e-6:
         return str(int(round(val)))
-    return f"{val:.1f}".replace(".", ",")
+    s = f"{val:.1f}"
+    return s if normalize_lang(lang) == "en" else s.replace(".", ",")
 
 
 def compute_bevel_dims(
@@ -508,13 +512,13 @@ def draw_cross_section(
 
         has_left_vdim = False
         if fam in ("CHS", "ROUND"):
-            d_txt = f"Ø{_fmt_t(geom.h)}"
+            d_txt = f"Ø{_fmt_t(geom.h, lc)}"
             if left_avail >= 14.0 * scale_pt and (vis_bot - vis_top) >= 12.0 * scale_pt:
                 _draw_v_dim(vis_left - 5.2 * scale_pt, vis_top, vis_bot, d_txt)
                 has_left_vdim = True
         else:
             if left_avail >= 14.0 * scale_pt and (vis_bot - vis_top) >= 12.0 * scale_pt:
-                _draw_v_dim(vis_left - 5.2 * scale_pt, vis_top, vis_bot, _fmt_t(vis_h_mm))
+                _draw_v_dim(vis_left - 5.2 * scale_pt, vis_top, vis_bot, _fmt_t(vis_h_mm, lc))
                 has_left_vdim = True
 
             # Horizontal outer dimension: prefer bottom below bottom label, else top above top label
@@ -522,9 +526,9 @@ def draw_cross_section(
             top_dim_y = vis_top - (14.2 * scale_pt if has_top_lbl else 5.2 * scale_pt)
             if (vis_right - vis_left) >= 10.0 * scale_pt:
                 if bot_dim_y + 9.2 * scale_pt <= cap_top:
-                    _draw_h_dim(bot_dim_y, vis_left, vis_right, _fmt_t(vis_w_mm), below=True, skip_lbl=has_bot_lbl)
+                    _draw_h_dim(bot_dim_y, vis_left, vis_right, _fmt_t(vis_w_mm, lc), below=True, skip_lbl=has_bot_lbl)
                 elif top_dim_y - 9.2 * scale_pt >= title_bottom:
-                    _draw_h_dim(top_dim_y, vis_left, vis_right, _fmt_t(vis_w_mm), below=False, skip_lbl=has_top_lbl)
+                    _draw_h_dim(top_dim_y, vis_left, vis_right, _fmt_t(vis_w_mm, lc), below=False, skip_lbl=has_top_lbl)
 
         # 3. Left / Right orientation tags (placed cleanly outside any vertical dimension line)
         painter.setFont(f_tag)
@@ -553,9 +557,9 @@ def draw_cross_section(
     painter.setPen(QPen(fg if print_mode else muted))
     if fam in ("I", "U") and not compact:
         if normalize_lang(lang) == "tr":
-            cap = f"{int(round(geom.h))}×{int(round(geom.b))}  (g:{_fmt_t(geom.tw)} / b:{_fmt_t(geom.tf)})"
+            cap = f"{int(round(geom.h))}×{int(round(geom.b))}  (g:{_fmt_t(geom.tw, lc)} / b:{_fmt_t(geom.tf, lc)})"
         else:
-            cap = f"{int(round(geom.h))}×{int(round(geom.b))}  (tw:{_fmt_t(geom.tw)} / tf:{_fmt_t(geom.tf)})"
+            cap = f"{int(round(geom.h))}×{int(round(geom.b))}  (tw:{_fmt_t(geom.tw, lc)} / tf:{_fmt_t(geom.tf, lc)})"
     else:
         cap = geom.dim_label or geom.raw_name
     painter.drawText(
@@ -893,7 +897,7 @@ def _draw_single_elevation(
         painter.drawText(
             QRectF(ax_l, y_t, 36 * scale_pt, bar_h),
             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-            _fmt_deg_val(ang1),
+            _fmt_deg_val(ang1, lc),
         )
     if abs(ang2) > 0.05:
         painter.setPen(cut_pen)
@@ -903,7 +907,7 @@ def _draw_single_elevation(
         painter.drawText(
             QRectF(ax_r, y_t, 36 * scale_pt, bar_h),
             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
-            _fmt_deg_val(ang2),
+            _fmt_deg_val(ang2, lc),
         )
 
     # =========================================================================
@@ -917,20 +921,20 @@ def _draw_single_elevation(
     # Top Edge: [top_l setback] | [L_üst] | [top_r setback]
     if top_l > 0:
         _draw_dim_segment(
-            painter, x_l, p_tl.x(), y_dim_top, y_t, f"{top_l}",
+            painter, x_l, p_tl.x(), y_dim_top, y_t, _fmt_mm(top_l, lc),
             above=True, color=accent_cut, text_color=accent_cut, scale_pt=scale_pt, font_pt=f_pt,
             external_side="left",
         )
-    top_lbl = f"{_fmt_mm(l_top_mm)} mm"
+    top_lbl = f"{_fmt_mm(l_top_mm, lc)} mm"
     if l_top_mm == int(round(length_mm)) and (bot_l > 0 or bot_r > 0) and not compact:
-        top_lbl = f"{_fmt_mm(l_top_mm)} mm ({t('pdf_full_len', lc)})"
+        top_lbl = f"{_fmt_mm(l_top_mm, lc)} mm ({t('pdf_full_len', lc)})"
     _draw_dim_segment(
         painter, p_tl.x(), p_tr.x(), y_dim_top, y_t, top_lbl,
         above=True, color=dim_col, text_color=fg, scale_pt=scale_pt, font_pt=f_pt,
     )
     if top_r > 0:
         _draw_dim_segment(
-            painter, p_tr.x(), x_r, y_dim_top, y_t, f"{top_r}",
+            painter, p_tr.x(), x_r, y_dim_top, y_t, _fmt_mm(top_r, lc),
             above=True, color=accent_cut, text_color=accent_cut, scale_pt=scale_pt, font_pt=f_pt,
             external_side="right",
         )
@@ -938,19 +942,19 @@ def _draw_single_elevation(
     # Bottom Edge: [bot_l setback] | [L_alt] | [bot_r setback]
     if bot_l > 0:
         _draw_dim_segment(
-            painter, x_l, p_bl.x(), y_dim_bot, y_b, f"{bot_l}",
+            painter, x_l, p_bl.x(), y_dim_bot, y_b, _fmt_mm(bot_l, lc),
             above=False, color=accent_cut, text_color=accent_cut, scale_pt=scale_pt, font_pt=f_pt,
             external_side="left",
         )
-    bot_lbl = f"{_fmt_mm(l_bot_mm)} mm"
+    bot_lbl = f"{_fmt_mm(l_bot_mm, lc)} mm"
     if l_bot_mm == int(round(length_mm)) and (top_l > 0 or top_r > 0) and not compact:
-        bot_lbl = f"{_fmt_mm(l_bot_mm)} mm ({t('pdf_full_len', lc)})"
+        bot_lbl = f"{_fmt_mm(l_bot_mm, lc)} mm ({t('pdf_full_len', lc)})"
     if abs(ang1) <= 0.05 and abs(ang2) <= 0.05:
         f_sq = QFont("Segoe UI")
         f_sq.setPointSizeF(f_pt)
         painter.setFont(f_sq)
         painter.setPen(QPen(muted))
-        painter.drawText(QRectF(x_l, y_b + (dim_offset - 5 * scale_pt), bar_w, 14 * scale_pt), Qt.AlignmentFlag.AlignCenter, "90° DÜZ KESİM")
+        painter.drawText(QRectF(x_l, y_b + (dim_offset - 5 * scale_pt), bar_w, 14 * scale_pt), Qt.AlignmentFlag.AlignCenter, t("cad_square_cut", lc))
     else:
         _draw_dim_segment(
             painter, p_bl.x(), p_br.x(), y_dim_bot, y_b, bot_lbl,
@@ -958,7 +962,7 @@ def _draw_single_elevation(
         )
     if bot_r > 0:
         _draw_dim_segment(
-            painter, p_br.x(), x_r, y_dim_bot, y_b, f"{bot_r}",
+            painter, p_br.x(), x_r, y_dim_bot, y_b, _fmt_mm(bot_r, lc),
             above=False, color=accent_cut, text_color=accent_cut, scale_pt=scale_pt, font_pt=f_pt,
             external_side="right",
         )

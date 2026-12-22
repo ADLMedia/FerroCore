@@ -74,7 +74,7 @@ from ferrocore.data.stock_repository import BaseStockRepository, create_stock_re
 from ferrocore import APP_NAME, __version__
 from ferrocore.core.updater import GITHUB_REPO, LATEST_RELEASE_WEB, UpdateCheckResult, check_for_updates
 from ferrocore.data.database import FerroCoreDatabase
-from ferrocore.i18n import LANG_LABELS, SUPPORTED_LANGS, t
+from ferrocore.i18n import LANG_LABELS, SUPPORTED_LANGS, fmt_int, fmt_num, t
 from ferrocore.paths import get_branding_dir, get_resource_path
 from ferrocore.ui.panel_dialog import PanelRenameDialog
 from ferrocore.tekla.integrator import install_tekla_integration
@@ -105,7 +105,10 @@ def _parse_num(text: str) -> float:
     if not cleaned or cleaned in ("-", _DASH):
         return 0.0
     if "," in cleaned and "." in cleaned:
-        cleaned = cleaned.replace(".", "").replace(",", ".")
+        if cleaned.rfind(".") > cleaned.rfind(","):
+            cleaned = cleaned.replace(",", "")
+        else:
+            cleaned = cleaned.replace(".", "").replace(",", ".")
     elif "," in cleaned:
         cleaned = cleaned.replace(",", ".")
     try:
@@ -969,14 +972,14 @@ class MainWindow(QMainWindow):
         fl.addWidget(self.chk_split_mat)
 
         fl.addStretch(1)
-        self.btn_restore_excluded = QPushButton("Silinenleri Geri Al")
+        self.btn_restore_excluded = QPushButton(t("btn_restore_excluded", self.ui_lang, n=0))
         self.btn_restore_excluded.setVisible(False)
         self.btn_restore_excluded.clicked.connect(self._on_restore_excluded)
         fl.addWidget(self.btn_restore_excluded)
 
-        btn_reset = QPushButton("Filtreyi Temizle")
-        btn_reset.clicked.connect(self._on_reset_filters)
-        fl.addWidget(btn_reset)
+        self.btn_reset_filter = QPushButton(t("btn_clear_filter", self.ui_lang))
+        self.btn_reset_filter.clicked.connect(self._on_reset_filters)
+        fl.addWidget(self.btn_reset_filter)
         lay.addWidget(fcard)
 
         split = QHBoxLayout()
@@ -1035,9 +1038,9 @@ class MainWindow(QMainWindow):
         self.lbl_insp_meta.setObjectName("mutedLabel")
         lay.addWidget(self.lbl_insp_meta)
 
-        lbl_s = QLabel("ELDEKİ STOK DÜŞÜMÜ")
-        lbl_s.setObjectName("sectionLbl")
-        lay.addWidget(lbl_s)
+        self.lbl_insp_stock_hdr = QLabel(t("insp_stock_hdr", self.ui_lang))
+        self.lbl_insp_stock_hdr.setObjectName("sectionLbl")
+        lay.addWidget(self.lbl_insp_stock_hdr)
 
         self.spn_insp_stock = QDoubleSpinBox()
         self.spn_insp_stock.setRange(0.0, 999999.0)
@@ -1055,7 +1058,7 @@ class MainWindow(QMainWindow):
         self.btn_q2 = QPushButton("+12 m")
         self.btn_q2.setObjectName("pillBtn")
         self.btn_q2.clicked.connect(lambda: self._bump_insp_stock(12.0))
-        self.btn_q0 = QPushButton("Sıfırla")
+        self.btn_q0 = QPushButton(t("insp_btn_reset", self.ui_lang))
         self.btn_q0.setObjectName("pillBtn")
         self.btn_q0.clicked.connect(lambda: self.spn_insp_stock.setValue(0.0))
         quick_row.addWidget(self.btn_q1)
@@ -1067,14 +1070,14 @@ class MainWindow(QMainWindow):
         bl = QVBoxLayout(self.bar_section)
         bl.setContentsMargins(0, 4, 0, 0)
         bl.setSpacing(6)
-        lbl_b = QLabel("TİCARİ BOY SEÇİMİ")
-        lbl_b.setObjectName("sectionLbl")
-        bl.addWidget(lbl_b)
+        self.lbl_insp_bar_hdr = QLabel(t("insp_bar_hdr", self.ui_lang))
+        self.lbl_insp_bar_hdr.setObjectName("sectionLbl")
+        bl.addWidget(self.lbl_insp_bar_hdr)
 
         bar_pills = QHBoxLayout()
         bar_pills.setSpacing(5)
         self.bar_pill_btns: dict[float, QPushButton] = {}
-        for val, txt in ((6.0, "6 m"), (12.0, "12 m"), (15.0, "15 m"), (0.0, "Özel")):
+        for val, txt in ((6.0, "6 m"), (12.0, "12 m"), (15.0, "15 m"), (0.0, t("order_custom", self.ui_lang))):
             pb = QPushButton(txt)
             pb.setObjectName("pillBtn")
             pb.setCheckable(True)
@@ -1088,24 +1091,26 @@ class MainWindow(QMainWindow):
         self.spn_insp_bar.setDecimals(1)
         self.spn_insp_bar.setSingleStep(1.0)
         self.spn_insp_bar.setSuffix(" m")
-        self.spn_insp_bar.setSpecialValueText("Özel Boy (Yuvarlamasız)")
+        self.spn_insp_bar.setSpecialValueText(t("insp_bar_custom", self.ui_lang))
         self.spn_insp_bar.valueChanged.connect(self._on_insp_bar_spin_changed)
         bl.addWidget(self.spn_insp_bar)
         lay.addWidget(self.bar_section)
 
+        self.bd_key_labels: dict[str, QLabel] = {}
         self.bd_labels = self._build_breakdown_box(
             lay,
             [
-                ("need", "Gereken Boy:"),
-                ("stock", "Eldeki Stok:"),
-                ("net_m", "Net İhtiyaç:"),
-                ("order", "Ticari Sipariş:"),
-                ("unit", "Birim Brüt:"),
-                ("net_kg", "Proje Net:"),
-                ("gross_kg", "Sipariş Brüt:"),
-                ("area", "Boya Alanı:"),
+                ("need", t("bd_need", self.ui_lang)),
+                ("stock", t("bd_stock", self.ui_lang)),
+                ("net_m", t("bd_net_m", self.ui_lang)),
+                ("order", t("bd_order", self.ui_lang)),
+                ("unit", t("bd_unit", self.ui_lang)),
+                ("net_kg", t("bd_net_kg", self.ui_lang)),
+                ("gross_kg", t("bd_gross_kg", self.ui_lang)),
+                ("area", t("bd_area", self.ui_lang)),
             ],
             bold_keys={"gross_kg", "order"},
+            key_labels_out=self.bd_key_labels,
         )
 
         # Cross-synced PNL* panel name editor (shown only when a PNL* profile is selected)
@@ -1113,19 +1118,19 @@ class MainWindow(QMainWindow):
         prl = QVBoxLayout(self.pnl_rename_section)
         prl.setContentsMargins(0, 4, 0, 0)
         prl.setSpacing(5)
-        lbl_pr = QLabel("PANEL İSMİ (PANEL LİSTESİ İLE SENKRON)")
-        lbl_pr.setObjectName("sectionLbl")
-        prl.addWidget(lbl_pr)
+        self.lbl_insp_pnl_hdr = QLabel(t("insp_pnl_hdr", self.ui_lang))
+        self.lbl_insp_pnl_hdr.setObjectName("sectionLbl")
+        prl.addWidget(self.lbl_insp_pnl_hdr)
         pr_row = QHBoxLayout()
         pr_row.setSpacing(6)
         self.ed_insp_panel_name = QLineEdit()
-        self.ed_insp_panel_name.setPlaceholderText("Yeni panel ismi...")
+        self.ed_insp_panel_name.setPlaceholderText(t("insp_pnl_ph", self.ui_lang))
         self.ed_insp_panel_name.returnPressed.connect(self._on_save_insp_panel_name)
-        btn_pr_save = QPushButton("Kaydet")
-        btn_pr_save.setObjectName("pillBtn")
-        btn_pr_save.clicked.connect(self._on_save_insp_panel_name)
+        self.btn_insp_pnl_save = QPushButton(t("insp_pnl_save", self.ui_lang))
+        self.btn_insp_pnl_save.setObjectName("pillBtn")
+        self.btn_insp_pnl_save.clicked.connect(self._on_save_insp_panel_name)
         pr_row.addWidget(self.ed_insp_panel_name, 1)
-        pr_row.addWidget(btn_pr_save)
+        pr_row.addWidget(self.btn_insp_pnl_save)
         prl.addLayout(pr_row)
         self.pnl_rename_section.setVisible(False)
         lay.addWidget(self.pnl_rename_section)
@@ -2233,6 +2238,7 @@ class MainWindow(QMainWindow):
         rows: list[tuple[str, str]],
         *,
         bold_keys: set[str] | None = None,
+        key_labels_out: dict[str, QLabel] | None = None,
     ) -> dict[str, QLabel]:
         bbox = QFrame()
         bbox.setObjectName("breakdownBox")
@@ -2252,6 +2258,8 @@ class MainWindow(QMainWindow):
             labels[key] = vl
             kl = QLabel(lbl)
             kl.setObjectName("mutedLabel")
+            if key_labels_out is not None:
+                key_labels_out[key] = kl
             bform.addRow(kl, vl)
         parent_lay.addWidget(bbox)
         return labels
@@ -2357,22 +2365,22 @@ class MainWindow(QMainWindow):
             profs = sorted({p.profile.strip() for p in self.dataset.parts if p.profile.strip()})
 
             self.cmb_material.clear()
-            self.cmb_material.addItem("Tüm Kaliteler", "")
+            self.cmb_material.addItem(t("cmb_all_materials", self.ui_lang), "")
             for m in mats:
                 self.cmb_material.addItem(m, m)
 
             self.cmb_class.clear()
-            self.cmb_class.addItem("Tüm Class", "")
+            self.cmb_class.addItem(t("cmb_all_classes", self.ui_lang), "")
             for c in clss:
                 self.cmb_class.addItem(f"Class {c}", c)
 
             self.cmb_phase.clear()
-            self.cmb_phase.addItem("Tüm Fazlar", "")
+            self.cmb_phase.addItem(t("cmb_all_phases", self.ui_lang), "")
             for ph in phss:
-                self.cmb_phase.addItem(f"Faz {ph}", ph)
+                self.cmb_phase.addItem(f"Phase {ph}" if self.ui_lang != "tr" else f"Faz {ph}", ph)
 
             self.cmb_cut_profile.clear()
-            self.cmb_cut_profile.addItem("Tüm Profiller", "")
+            self.cmb_cut_profile.addItem(t("cmb_all_profiles", self.ui_lang), "")
             for pr in profs:
                 self.cmb_cut_profile.addItem(pr, pr)
         finally:
@@ -2390,7 +2398,7 @@ class MainWindow(QMainWindow):
             n_ex = len(self.filters.excluded_profiles)
             self.btn_restore_excluded.setVisible(n_ex > 0)
             if n_ex > 0:
-                self.btn_restore_excluded.setText(f"Silinenleri Geri Al ({n_ex})")
+                self.btn_restore_excluded.setText(t("btn_restore_excluded", self.ui_lang, n=n_ex))
         self._updating_ui = True
         try:
             self._refresh_sidebar_and_kpis()
@@ -2417,7 +2425,8 @@ class MainWindow(QMainWindow):
         tot = self.result.totals
         ps = self.result.plate_summary
 
-        proj_name = meta.title2 or meta.project_name or (t("no_project", self.ui_lang) if not self.dataset.parts else "Tekla Projesi")
+        lc = self.ui_lang
+        proj_name = meta.title2 or meta.project_name or (t("no_project", lc) if not self.dataset.parts else "Tekla Project")
         self.lbl_side_proj.setText(proj_name)
         if meta.title1 and meta.title1 != proj_name:
             self.lbl_side_stage.setText(meta.title1)
@@ -2425,12 +2434,12 @@ class MainWindow(QMainWindow):
         else:
             self.lbl_side_stage.setVisible(False)
         ver = meta.tekla_version or "Tekla"
-        scope = meta.scope or "RAPOR"
-        self.lbl_side_meta.setText(f"{ver} • {scope} • {len(self.result.filtered_parts)} parça")
+        scope = meta.scope or "REPORT"
+        self.lbl_side_meta.setText(f"{ver} • {scope} • {len(self.result.filtered_parts)} {t('piece_unit', lc)}")
 
         self.kpi_net.set_data(
-            f"{_fmt(tot.project_total_net_kg, 1)} kg",
-            f"{_fmt(tot.project_total_net_kg / 1000.0, 2)} ton proje neti",
+            f"{fmt_num(tot.project_total_net_kg, 1, lc)} kg",
+            t("kpi_net_sub", lc, tons=fmt_num(tot.project_total_net_kg / 1000.0, 2, lc)),
         )
         diff_pct = (
             ((tot.project_total_order_gross_kg - tot.project_total_net_kg) / tot.project_total_net_kg) * 100.0
@@ -2438,29 +2447,30 @@ class MainWindow(QMainWindow):
             else 0.0
         )
         self.kpi_gross.set_data(
-            f"{_fmt(tot.project_total_order_gross_kg, 1)} kg",
-            f"Net farkı: {diff_pct:+.1f}% (ticari boy & fire)",
+            f"{fmt_num(tot.project_total_order_gross_kg, 1, lc)} kg",
+            t("kpi_gross_sub", lc, pct=f"{diff_pct:+.1f}%"),
         )
         self.kpi_plate.set_data(
-            f"{_fmt(ps.proj_net_kg, 1)} / {_fmt(ps.order_gross_kg, 1)} kg",
-            f"{len(ps.details)} kalınlık grubu • {ps.piece_count} parça",
+            f"{fmt_num(ps.proj_net_kg, 1, lc)} / {fmt_num(ps.order_gross_kg, 1, lc)} kg",
+            t("kpi_plate_sub", lc, groups=len(ps.details), pieces=ps.piece_count),
         )
         self.kpi_stock_paint.set_data(
-            f"{_fmt(tot.stock_saved_kg, 1)} kg stok",
-            f"Boya yüzeyi: {_fmt(tot.total_area_m2, 1)} m²",
+            t("kpi_stock_val", lc, kg=fmt_num(tot.stock_saved_kg, 1, lc)),
+            t("kpi_stock_sub", lc, area=fmt_num(tot.total_area_m2, 1, lc)),
         )
 
     def _order_summary_text(self, row: SteelProfileSummaryRow) -> str:
+        lc = self.ui_lang
         if row.commercial_bar_m > 1e-6:
             if row.bar_count == 0:
-                return "Stoktan Karşılandı"
+                return t("order_from_stock", lc)
             bar_lbl = (
                 f"{int(row.commercial_bar_m)}m"
                 if abs(row.commercial_bar_m - round(row.commercial_bar_m)) < 1e-6
                 else f"{row.commercial_bar_m:g}m"
             )
-            return f"{row.bar_count} × {bar_lbl} ({_fmt(row.order_len_m, 1)} m)"
-        return f"{_fmt(row.order_len_m, 1)} m (Özel)"
+            return f"{row.bar_count} × {bar_lbl} ({fmt_num(row.order_len_m, 1, lc)} m)"
+        return f"{fmt_num(row.order_len_m, 1, lc)} m ({t('order_custom', lc)})"
 
     def _refresh_main_table(self) -> None:
         assert self.result is not None
@@ -2471,32 +2481,36 @@ class MainWindow(QMainWindow):
         self.tbl_main.setRowCount(len(rows) + 2)
         selected_row_idx = -1
 
+        lc = self.ui_lang
         for idx, r_obj in enumerate(rows):
             if r_obj.key == self._selected_main_key:
                 selected_row_idx = idx
-            self.tbl_main.setItem(idx, 0, self._make_item(r_obj.display_name, bold=True, key=r_obj.key))
-            self.tbl_main.setItem(idx, 1, self._make_item(_fmt(r_obj.proj_len_m, 1), align=Qt.AlignmentFlag.AlignRight))
+            disp_lbl = r_obj.display_name
+            if lc != "tr" and disp_lbl.startswith("Aşık - "):
+                disp_lbl = f"{t('cat_purlin', lc)} - {disp_lbl[7:]}"
+            self.tbl_main.setItem(idx, 0, self._make_item(disp_lbl, bold=True, key=r_obj.key))
+            self.tbl_main.setItem(idx, 1, self._make_item(fmt_num(r_obj.proj_len_m, 1, lc), align=Qt.AlignmentFlag.AlignRight))
             self.tbl_main.setItem(
                 idx,
                 2,
-                self._make_item(_fmt(r_obj.stock_m, 1), align=Qt.AlignmentFlag.AlignRight, editable=True, key=r_obj.key),
+                self._make_item(fmt_num(r_obj.stock_m, 1, lc), align=Qt.AlignmentFlag.AlignRight, editable=True, key=r_obj.key),
             )
             self.tbl_main.setItem(
                 idx, 3, self._make_item(self._order_summary_text(r_obj), align=Qt.AlignmentFlag.AlignCenter)
             )
-            self.tbl_main.setItem(idx, 4, self._make_item(_fmt(r_obj.unit_gross_kg_m, 2), align=Qt.AlignmentFlag.AlignRight, muted=True))
-            self.tbl_main.setItem(idx, 5, self._make_item(_fmt(r_obj.proj_net_kg, 1), align=Qt.AlignmentFlag.AlignRight))
-            self.tbl_main.setItem(idx, 6, self._make_item(_fmt(r_obj.order_gross_kg, 1), align=Qt.AlignmentFlag.AlignRight, bold=True))
+            self.tbl_main.setItem(idx, 4, self._make_item(fmt_num(r_obj.unit_gross_kg_m, 2, lc), align=Qt.AlignmentFlag.AlignRight, muted=True))
+            self.tbl_main.setItem(idx, 5, self._make_item(fmt_num(r_obj.proj_net_kg, 1, lc), align=Qt.AlignmentFlag.AlignRight))
+            self.tbl_main.setItem(idx, 6, self._make_item(fmt_num(r_obj.order_gross_kg, 1, lc), align=Qt.AlignmentFlag.AlignRight, bold=True))
             self.tbl_main.setItem(idx, 7, self._make_item(r_obj.material or _DASH, align=Qt.AlignmentFlag.AlignCenter))
             btn_del = QPushButton("✕")
-            btn_del.setToolTip(f"{r_obj.display_name} — Remove from project")
+            btn_del.setToolTip(f"{disp_lbl} — {t('insp_exclude', lc).replace('✕  ', '')}")
             btn_del.setFixedSize(26, 24)
             btn_del.setStyleSheet(
                 "QPushButton { border: none; padding: 0px; margin: 0px; color: #94A3B8; font-size: 10pt; font-weight: 700; border-radius: 4px; background: transparent; }"
                 "QPushButton:hover { color: #DC2626; background-color: #FEE2E2; }"
             )
             btn_del.clicked.connect(
-                lambda _c=False, p=r_obj.profile, d=r_obj.display_name: self._on_exclude_profile(p, d)
+                lambda _c=False, p=r_obj.profile, d=disp_lbl: self._on_exclude_profile(p, d)
             )
             self.tbl_main.setCellWidget(idx, 8, btn_del)
 
@@ -2504,32 +2518,32 @@ class MainWindow(QMainWindow):
         p_idx = len(rows)
         if ps.key == self._selected_main_key:
             selected_row_idx = p_idx
-        self.tbl_main.setItem(p_idx, 0, self._make_item(ps.display_name, bold=True, key=ps.key))
+        self.tbl_main.setItem(p_idx, 0, self._make_item(t("tbl_plate_row", lc), bold=True, key=ps.key))
         self.tbl_main.setItem(p_idx, 1, self._make_item(_DASH, align=Qt.AlignmentFlag.AlignCenter, muted=True))
         self.tbl_main.setItem(
             p_idx,
             2,
-            self._make_item(f"{_fmt(ps.global_stock_kg, 1)} kg", align=Qt.AlignmentFlag.AlignRight, editable=True, key=ps.key),
+            self._make_item(f"{fmt_num(ps.global_stock_kg, 1, lc)} kg", align=Qt.AlignmentFlag.AlignRight, editable=True, key=ps.key),
         )
         self.tbl_main.setItem(p_idx, 3, self._make_item(_DASH, align=Qt.AlignmentFlag.AlignCenter, muted=True))
         self.tbl_main.setItem(p_idx, 4, self._make_item(_DASH, align=Qt.AlignmentFlag.AlignCenter, muted=True))
-        self.tbl_main.setItem(p_idx, 5, self._make_item(_fmt(ps.proj_net_kg, 1), align=Qt.AlignmentFlag.AlignRight))
-        self.tbl_main.setItem(p_idx, 6, self._make_item(_fmt(ps.order_gross_kg, 1), align=Qt.AlignmentFlag.AlignRight, bold=True))
-        self.tbl_main.setItem(p_idx, 7, self._make_item("Detayda", align=Qt.AlignmentFlag.AlignCenter, muted=True))
+        self.tbl_main.setItem(p_idx, 5, self._make_item(fmt_num(ps.proj_net_kg, 1, lc), align=Qt.AlignmentFlag.AlignRight))
+        self.tbl_main.setItem(p_idx, 6, self._make_item(fmt_num(ps.order_gross_kg, 1, lc), align=Qt.AlignmentFlag.AlignRight, bold=True))
+        self.tbl_main.setItem(p_idx, 7, self._make_item(t("tbl_in_details", lc), align=Qt.AlignmentFlag.AlignCenter, muted=True))
         self.tbl_main.setItem(p_idx, 8, self._make_item("", muted=True))
 
         g_idx = p_idx + 1
-        self.tbl_main.setItem(g_idx, 0, self._make_item("GENEL TOPLAM", total=True))
-        self.tbl_main.setItem(g_idx, 1, self._make_item(_fmt(tot.profiles_proj_len_m, 1), align=Qt.AlignmentFlag.AlignRight, total=True))
+        self.tbl_main.setItem(g_idx, 0, self._make_item(t("tbl_grand_total", lc), total=True))
+        self.tbl_main.setItem(g_idx, 1, self._make_item(fmt_num(tot.profiles_proj_len_m, 1, lc), align=Qt.AlignmentFlag.AlignRight, total=True))
         self.tbl_main.setItem(g_idx, 2, self._make_item("", total=True))
         self.tbl_main.setItem(
             g_idx,
             3,
-            self._make_item(f"{tot.profiles_bar_count} Boy • {_fmt(tot.profiles_order_len_m, 1)} m", align=Qt.AlignmentFlag.AlignCenter, total=True),
+            self._make_item(f"{tot.profiles_bar_count} {t('bar_unit', lc)} • {fmt_num(tot.profiles_order_len_m, 1, lc)} m", align=Qt.AlignmentFlag.AlignCenter, total=True),
         )
         self.tbl_main.setItem(g_idx, 4, self._make_item("", total=True))
-        self.tbl_main.setItem(g_idx, 5, self._make_item(_fmt(tot.project_total_net_kg, 1), align=Qt.AlignmentFlag.AlignRight, total=True))
-        self.tbl_main.setItem(g_idx, 6, self._make_item(_fmt(tot.project_total_order_gross_kg, 1), align=Qt.AlignmentFlag.AlignRight, total=True))
+        self.tbl_main.setItem(g_idx, 5, self._make_item(fmt_num(tot.project_total_net_kg, 1, lc), align=Qt.AlignmentFlag.AlignRight, total=True))
+        self.tbl_main.setItem(g_idx, 6, self._make_item(fmt_num(tot.project_total_order_gross_kg, 1, lc), align=Qt.AlignmentFlag.AlignRight, total=True))
         self.tbl_main.setItem(g_idx, 7, self._make_item("", total=True))
         self.tbl_main.setItem(g_idx, 8, self._make_item("", total=True))
 
@@ -2907,11 +2921,12 @@ class MainWindow(QMainWindow):
         return None
 
     def _sync_main_inspector(self) -> None:
+        lc = self.ui_lang
         obj = self._find_main_item_by_key(self._selected_main_key)
         if obj is None:
-            self.lbl_insp_name.setText("Bir satır seçin")
-            self.lbl_insp_badge.setText("Detay")
-            self.lbl_insp_meta.setText("Kalite: —")
+            self.lbl_insp_name.setText(t("insp_select_row", lc))
+            self.lbl_insp_badge.setText(t("insp_detail", lc))
+            self.lbl_insp_meta.setText(f"{t('grade_lbl', lc)}: —")
             self.spn_insp_stock.setEnabled(False)
             self.bar_section.setVisible(False)
             self.pnl_rename_section.setVisible(False)
@@ -2924,9 +2939,9 @@ class MainWindow(QMainWindow):
         if isinstance(obj, PlateSummary):
             self.pnl_rename_section.setVisible(False)
             self.btn_insp_exclude.setVisible(False)
-            self.lbl_insp_name.setText("Plaka Kesimleri")
-            self.lbl_insp_badge.setText("Plaka")
-            self.lbl_insp_meta.setText(f"{len(obj.details)} kalınlık grubu • {obj.piece_count} parça")
+            self.lbl_insp_name.setText(t("tbl_plate_row", lc))
+            self.lbl_insp_badge.setText(t("cat_plate", lc))
+            self.lbl_insp_meta.setText(t("kpi_plate_sub", lc, groups=len(obj.details), pieces=obj.piece_count))
             self.spn_insp_stock.setSuffix(" kg")
             self.spn_insp_stock.setValue(obj.global_stock_kg)
             self.btn_q1.setText("+50 kg")
@@ -2934,24 +2949,20 @@ class MainWindow(QMainWindow):
             self.bar_section.setVisible(False)
 
             self.bd_labels["need"].setText(_DASH)
-            self.bd_labels["stock"].setText(f"{_fmt(obj.stock_kg, 1)} kg")
+            self.bd_labels["stock"].setText(f"{fmt_num(obj.stock_kg, 1, lc)} kg")
             self.bd_labels["net_m"].setText(_DASH)
-            self.bd_labels["order"].setText("Plakalar sekmesinde")
+            self.bd_labels["order"].setText(t("insp_in_plates_tab", lc))
             self.bd_labels["unit"].setText(_DASH)
-            self.bd_labels["net_kg"].setText(f"{_fmt(obj.proj_net_kg, 1)} kg")
-            self.bd_labels["gross_kg"].setText(f"{_fmt(obj.order_gross_kg, 1)} kg")
-            self.bd_labels["area"].setText(f"{_fmt(obj.area_m2, 2)} m²")
-            is_pnl = obj.profile.strip().upper().startswith("PNL")
-            self.pnl_rename_section.setVisible(is_pnl)
-            if is_pnl:
-                saved_map = self.db.load_panel_name_map()
-                cur_pnl_name = saved_map.get(obj.profile, obj.display_name)
-                self.ed_insp_panel_name.setText(cur_pnl_name)
-            self.btn_insp_exclude.setVisible(True)
+            self.bd_labels["net_kg"].setText(f"{fmt_num(obj.proj_net_kg, 1, lc)} kg")
+            self.bd_labels["gross_kg"].setText(f"{fmt_num(obj.order_gross_kg, 1, lc)} kg")
+            self.bd_labels["area"].setText(f"{fmt_num(obj.area_m2, 2, lc)} m²")
         else:
-            self.lbl_insp_name.setText(obj.display_name)
-            self.lbl_insp_badge.setText("Aşık" if obj.group_code == "3_ASIK" else "Profil")
-            self.lbl_insp_meta.setText(f"Kalite: {obj.material or _DASH}  •  {obj.piece_count} parça")
+            disp_lbl = obj.display_name
+            if lc != "tr" and disp_lbl.startswith("Aşık - "):
+                disp_lbl = f"{t('cat_purlin', lc)} - {disp_lbl[7:]}"
+            self.lbl_insp_name.setText(disp_lbl)
+            self.lbl_insp_badge.setText(t("cat_purlin", lc) if obj.group_code == "3_ASIK" else t("cat_profile", lc))
+            self.lbl_insp_meta.setText(f"{t('grade_lbl', lc)}: {obj.material or _DASH}  •  {obj.piece_count} {t('piece_unit', lc)}")
             self.spn_insp_stock.setSuffix(" m")
             self.spn_insp_stock.setValue(obj.stock_m)
             self.btn_q1.setText("+6 m")
@@ -2961,14 +2972,21 @@ class MainWindow(QMainWindow):
             for val, btn in self.bar_pill_btns.items():
                 btn.setChecked(abs(obj.commercial_bar_m - val) < 1e-4)
 
-            self.bd_labels["need"].setText(f"{_fmt(obj.proj_len_m, 2)} m")
-            self.bd_labels["stock"].setText(f"-{_fmt(obj.stock_m, 2)} m")
-            self.bd_labels["net_m"].setText(f"{_fmt(obj.net_need_m, 2)} m")
+            self.bd_labels["need"].setText(f"{fmt_num(obj.proj_len_m, 2, lc)} m")
+            self.bd_labels["stock"].setText(f"-{fmt_num(obj.stock_m, 2, lc)} m")
+            self.bd_labels["net_m"].setText(f"{fmt_num(obj.net_need_m, 2, lc)} m")
             self.bd_labels["order"].setText(self._order_summary_text(obj))
-            self.bd_labels["unit"].setText(f"{_fmt(obj.unit_gross_kg_m, 2)} kg/m")
-            self.bd_labels["net_kg"].setText(f"{_fmt(obj.proj_net_kg, 1)} kg")
-            self.bd_labels["gross_kg"].setText(f"{_fmt(obj.order_gross_kg, 1)} kg")
-            self.bd_labels["area"].setText(f"{_fmt(obj.area_m2, 2)} m²")
+            self.bd_labels["unit"].setText(f"{fmt_num(obj.unit_gross_kg_m, 2, lc)} kg/m")
+            self.bd_labels["net_kg"].setText(f"{fmt_num(obj.proj_net_kg, 1, lc)} kg")
+            self.bd_labels["gross_kg"].setText(f"{fmt_num(obj.order_gross_kg, 1, lc)} kg")
+            self.bd_labels["area"].setText(f"{fmt_num(obj.area_m2, 2, lc)} m²")
+            is_pnl = obj.profile.strip().upper().startswith("PNL")
+            self.pnl_rename_section.setVisible(is_pnl)
+            if is_pnl:
+                saved_map = self.db.load_panel_name_map()
+                cur_pnl_name = saved_map.get(obj.profile, obj.display_name)
+                self.ed_insp_panel_name.setText(cur_pnl_name)
+            self.btn_insp_exclude.setVisible(True)
             is_pnl = obj.profile.strip().upper().startswith("PNL")
             self.pnl_rename_section.setVisible(is_pnl)
             if is_pnl:
@@ -3671,33 +3689,40 @@ class MainWindow(QMainWindow):
             self.btn_download_update.setText(t("upd_btn_download", lc))
             self.lbl_diag_lang.setText(f"UI: {self.ui_lang.upper()}  |  Report: {self.report_lang.upper()}")
             self.lbl_diag_norm.setText(self.rules.norm_preset)
+        if hasattr(self, "txt_search"):
+            self.txt_search.setPlaceholderText(t("search_placeholder", lc))
+            self.chk_split_mat.setText(t("chk_split_mat", lc))
+            self.btn_reset_filter.setText(t("btn_clear_filter", lc))
+            self._populate_filter_combos()
+        if hasattr(self, "lbl_insp_stock_hdr"):
+            self.lbl_insp_stock_hdr.setText(t("insp_stock_hdr", lc))
+            self.btn_q0.setText(t("insp_btn_reset", lc))
+            self.lbl_insp_bar_hdr.setText(t("insp_bar_hdr", lc))
+            self.spn_insp_bar.setSpecialValueText(t("insp_bar_custom", lc))
+            if 0.0 in self.bar_pill_btns:
+                self.bar_pill_btns[0.0].setText(t("order_custom", lc))
+            for k, kl in self.bd_key_labels.items():
+                kl.setText(t(f"bd_{k}", lc))
+            self.lbl_insp_pnl_hdr.setText(t("insp_pnl_hdr", lc))
+            self.ed_insp_panel_name.setPlaceholderText(t("insp_pnl_ph", lc))
+            self.btn_insp_pnl_save.setText(t("insp_pnl_save", lc))
+        self.kpi_net.lbl_title.setText(t("kpi_net_title", lc))
+        self.kpi_gross.lbl_title.setText(t("kpi_gross_title", lc))
+        self.kpi_plate.lbl_title.setText(t("kpi_plate_title", lc))
+        self.kpi_stock_paint.lbl_title.setText(t("kpi_stock_title", lc))
+        self.btn_insp_exclude.setText(t("insp_exclude", lc))
         if lc == "en":
-            self.kpi_net.lbl_title.setText("PROJECT NET WEIGHT")
-            self.kpi_gross.lbl_title.setText("ORDER GROSS WEIGHT")
-            self.kpi_plate.lbl_title.setText("PLATES (NET / GROSS)")
-            self.kpi_stock_paint.lbl_title.setText("STOCK SAVINGS & PAINT")
             self.tbl_main.setHorizontalHeaderLabels(
                 ["Profile / Material", "Required (m)", "Stock (m)", "Order", "Unit (kg/m)", "Project Net (kg)", "Order Gross (kg)", "Grade", ""]
             )
-            self.btn_insp_exclude.setText("✕  Remove from Project")
         elif lc == "de":
-            self.kpi_net.lbl_title.setText("PROJEKT-NETTOGEWICHT")
-            self.kpi_gross.lbl_title.setText("BESTELL-BRUTTOGEWICHT")
-            self.kpi_plate.lbl_title.setText("BLECHE (NETTO / BRUTTO)")
-            self.kpi_stock_paint.lbl_title.setText("LAGERABZUG & FLÄCHE")
             self.tbl_main.setHorizontalHeaderLabels(
                 ["Profil / Material", "Bedarf (m)", "Lager (m)", "Bestellung", "Einheit (kg/m)", "Netto (kg)", "Brutto (kg)", "Güte", ""]
             )
-            self.btn_insp_exclude.setText("✕  Aus Projekt entfernen")
         else:
-            self.kpi_net.lbl_title.setText("PROJE NET AĞIRLIĞI")
-            self.kpi_gross.lbl_title.setText("SİPARİŞ BRÜT AĞIRLIĞI")
-            self.kpi_plate.lbl_title.setText("PLAKALAR (NET / BRÜT)")
-            self.kpi_stock_paint.lbl_title.setText("STOK TASARRUFU & BOYA")
             self.tbl_main.setHorizontalHeaderLabels(
                 ["Profil / Malzeme", "Gereken (m)", "Stok (m)", "Sipariş", "Birim (kg/m)", "Proje Net (kg)", "Sipariş Brüt (kg)", "Kalite", ""]
             )
-            self.btn_insp_exclude.setText("✕  Projeden Çıkar (Sil)")
 
     def _on_apply_language_settings(self) -> None:
         new_ui = self.cmb_ui_lang.currentData() or "tr"

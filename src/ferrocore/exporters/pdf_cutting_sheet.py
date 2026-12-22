@@ -350,7 +350,7 @@ def export_cutting_sheet_to_pdf(
                 cut_col = col_accent
                 cut_bold = True
             else:
-                cut_txt = "DÜZ"
+                cut_txt = t("pdf_straight", lc).upper()
                 cut_col = col_muted
                 cut_bold = False
 
@@ -358,9 +358,9 @@ def export_cutting_sheet_to_pdf(
                 (obj.part_pos or "-", Qt.AlignmentFlag.AlignCenter, True, col_ink),
                 (str(obj.qty), Qt.AlignmentFlag.AlignCenter, True, col_ink),
                 (obj.profile, Qt.AlignmentFlag.AlignLeft, False, col_ink),
-                (_fmt_int(obj.length_mm), Qt.AlignmentFlag.AlignRight, True, col_ink),
+                (fmt_int(obj.length_mm, lc), Qt.AlignmentFlag.AlignRight, True, col_ink),
                 (cut_txt, Qt.AlignmentFlag.AlignCenter, cut_bold, cut_col),
-                (_fmt_num(obj.total_weight_kg, 1), Qt.AlignmentFlag.AlignRight, False, col_ink),
+                (fmt_num(obj.total_weight_kg, 1, lc), Qt.AlignmentFlag.AlignRight, False, col_ink),
                 ("☐", Qt.AlignmentFlag.AlignCenter, False, col_ink),
             ]
             for w_c, (txt, align, is_b, f_col) in zip(col_ws, vals):
@@ -382,14 +382,18 @@ def export_cutting_sheet_to_pdf(
             f_s.setBold(True)
             painter.setFont(f_s)
             painter.setPen(QPen(col_black))
-            split_txt = f"{grp.angled_qty} Açılı / {grp.straight_qty} Düz" if grp.angled_qty > 0 else f"{grp.straight_qty} Düz"
+            split_txt = (
+                f"{grp.angled_qty} {t('pdf_angled', lc)} / {grp.straight_qty} {t('pdf_straight', lc)}"
+                if grp.angled_qty > 0
+                else f"{grp.straight_qty} {t('pdf_straight', lc)}"
+            )
             sub_vals = [
-                ("Toplam", Qt.AlignmentFlag.AlignCenter),
+                (t("pdf_total", lc), Qt.AlignmentFlag.AlignCenter),
                 (str(grp.total_qty), Qt.AlignmentFlag.AlignCenter),
                 (grp.profile, Qt.AlignmentFlag.AlignLeft),
-                (f"{_fmt_int(grp.total_length_mm)} mm", Qt.AlignmentFlag.AlignRight),
+                (f"{fmt_int(grp.total_length_mm, lc)} mm", Qt.AlignmentFlag.AlignRight),
                 (split_txt, Qt.AlignmentFlag.AlignCenter),
-                (f"{_fmt_num(grp.total_weight_kg, 1)} kg", Qt.AlignmentFlag.AlignRight),
+                (f"{fmt_num(grp.total_weight_kg, 1, lc)} kg", Qt.AlignmentFlag.AlignRight),
                 ("", Qt.AlignmentFlag.AlignCenter),
             ]
             for w_c, (txt, align) in zip(col_ws, sub_vals):
@@ -411,12 +415,12 @@ def export_cutting_sheet_to_pdf(
             painter.drawText(
                 QRectF(margin_x + mm(3.5), y + mm(0.4), content_w - mm(7.0), line_h),
                 Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-                f"GENEL TOPLAM:  {_fmt_int(t_qty)} Adet  ({_fmt_int(s_qty)} Düz  +  {_fmt_int(a_qty)} Açılı)",
+                f"{t('pdf_grand_total', lc)}:  {fmt_int(t_qty, lc)} {t('pdf_pcs', lc)}  ({fmt_int(s_qty, lc)} {t('pdf_straight', lc)}  +  {fmt_int(a_qty, lc)} {t('pdf_angled', lc)})",
             )
             painter.drawText(
                 QRectF(margin_x + mm(3.5), y + line_h - mm(0.4), content_w - mm(7.0), line_h),
                 Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-                f"Toplam Boy:  {_fmt_int(t_len)} mm     •     Toplam Ağırlık:  {_fmt_num(t_wt, 1)} kg",
+                f"{t('pdf_full_len', lc)}:  {fmt_int(t_len, lc)} mm     •     {t('pdf_col_wt', lc)}:  {fmt_num(t_wt, 1, lc)} kg",
             )
             y += gh
 

@@ -744,6 +744,86 @@ class TeklaMetrajCoreTests(unittest.TestCase):
                 export_cutting_sheet_to_pdf(self.dataset, cut, pdf_p, lang=lc)
                 self.assertTrue(pdf_p.exists() and pdf_p.read_bytes().startswith(b"%PDF-"))
 
+    def test_ui_en_de_localization_and_cad_number_format(self) -> None:
+        from PySide6.QtCore import QCoreApplication
+        from PySide6.QtWidgets import QApplication
+        from ferrocore.cad.cutting_drawing import _fmt_mm, _fmt_t
+        from ferrocore.data.database import FerroCoreDatabase
+        from ferrocore.ui.main_window import MainWindow
+
+        # CAD number formatting consistency across TR / EN / DE
+        self.assertEqual(_fmt_mm(4200.0, "en"), "4,200")
+        self.assertEqual(_fmt_mm(4200.0, "tr"), "4.200")
+        self.assertEqual(_fmt_mm(4200.0, "de"), "4.200")
+        self.assertEqual(_fmt_t(7.5, "en"), "7.5")
+        self.assertEqual(_fmt_t(7.5, "tr"), "7,5")
+        self.assertEqual(_fmt_t(7.5, "de"), "7,5")
+
+        _app = QApplication.instance() or QApplication([])
+        with tempfile.TemporaryDirectory() as tmp:
+            db = FerroCoreDatabase(Path(tmp) / "ui_i18n.db")
+            for lang_code, expected_grand, expected_plate, expected_mat, expected_bd_need in (
+                ("en", "GRAND TOTAL", "Plate Cuts", "All Grades", "Required Length:"),
+                ("de", "GESAMTSUMME", "Blechzuschnitte", "Alle Güten", "Bedarfslänge:"),
+            ):
+                db.save_languages(lang_code, lang_code)
+                win = MainWindow(db=db)
+                win.load_dataset(create_sample_dataset())
+                QCoreApplication.processEvents()
+
+                self.assertEqual(win.cmb_material.itemText(0), expected_mat)
+                self.assertEqual(win.bd_key_labels["need"].text(), expected_bd_need)
+                row_texts = [
+                    win.tbl_main.item(r, 0).text()
+                    for r in range(win.tbl_main.rowCount())
+                    if win.tbl_main.item(r, 0)
+                ]
+                self.assertIn(expected_plate, row_texts)
+                self.assertIn(expected_grand, row_texts)
+
+                # Ensure no leftover Turkish strings remain in filter bar, KPIs, table or inspector
+                all_texts = " | ".join(
+                    [
+                        win.txt_search.placeholderText(),
+                        win.cmb_material.itemText(0),
+                        win.cmb_class.itemText(0),
+                        win.cmb_phase.itemText(0),
+                        win.chk_split_mat.text(),
+                        win.btn_reset_filter.text(),
+                        win.kpi_net.lbl_sub.text(),
+                        win.kpi_gross.lbl_sub.text(),
+                        win.kpi_plate.lbl_sub.text(),
+                        win.kpi_stock_paint.lbl_sub.text(),
+                        win.lbl_insp_stock_hdr.text(),
+                        win.btn_q0.text(),
+                        win.lbl_insp_bar_hdr.text(),
+                        *[kl.text() for kl in win.bd_key_labels.values()],
+                        *row_texts,
+                    ]
+                )
+                for forbidden_tr in (
+                    "Tüm Kaliteler",
+                    "Tüm Class",
+                    "Tüm Fazlar",
+                    "Kaliteye Göre Ayır",
+                    "Filtreyi Temizle",
+                    "Plaka Kesimleri",
+                    "GENEL TOPLAM",
+                    "ELDEKİ STOK DÜŞÜMÜ",
+                    "TİCARİ BOY SEÇİMİ",
+                    "Gereken Boy:",
+                    "Eldeki Stok:",
+                    "Net İhtiyaç:",
+                    "Ticari Sipariş:",
+                    "Birim Brüt:",
+                    "Proje Net:",
+                    "Sipariş Brüt:",
+                    "Boya Alanı:",
+                    "ton proje neti",
+                ):
+                    self.assertNotIn(forbidden_tr, all_texts, f"Found '{forbidden_tr}' in {lang_code} UI!")
+                win.close()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
