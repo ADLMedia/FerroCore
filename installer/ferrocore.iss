@@ -3,7 +3,7 @@
 
 #define MyAppName "FerroCore"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.2.3"
+  #define MyAppVersion "1.3.0"
 #endif
 #define MyAppPublisher "FerroCore Steel Engineering"
 #define MyAppExeName "FerroCore.exe"
@@ -56,6 +56,12 @@ Root: HKCR; Subkey: ".tmetraj"; ValueType: string; ValueName: ""; ValueData: "Fe
 Root: HKCR; Subkey: "FerroCore.Document"; ValueType: string; ValueName: ""; ValueData: "FerroCore Tekla Raporu"; Flags: uninsdeletekey
 Root: HKCR; Subkey: "FerroCore.Document\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExeName},0"
 Root: HKCR; Subkey: "FerroCore.Document\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""
+
+; .ferro project file -> FerroCore.exe
+Root: HKCR; Subkey: ".ferro"; ValueType: string; ValueName: ""; ValueData: "FerroCore.Project"; Flags: uninsdeletevalue
+Root: HKCR; Subkey: "FerroCore.Project"; ValueType: string; ValueName: ""; ValueData: "FerroCore Projesi"; Flags: uninsdeletekey
+Root: HKCR; Subkey: "FerroCore.Project\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExeName},0"
+Root: HKCR; Subkey: "FerroCore.Project\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Parameters: "--install-tekla --silent"; StatusMsg: "Tekla Structures şablonları ve makroları kuruluyor..."; Flags: runhidden waituntilterminated; Tasks: teklaintegration

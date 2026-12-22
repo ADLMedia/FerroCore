@@ -71,6 +71,7 @@ from ferrocore.core.models import (
 )
 from ferrocore.core.parser import create_sample_dataset, parse_tmetraj
 from ferrocore.data.stock_repository import BaseStockRepository, create_stock_repository
+from ferrocore.ui.project_mixin import ProjectFileMixin
 from ferrocore import APP_NAME, __version__
 from ferrocore.core.updater import GITHUB_REPO, LATEST_RELEASE_WEB, UpdateCheckResult, check_for_updates
 from ferrocore.data.database import FerroCoreDatabase
@@ -680,7 +681,7 @@ class _UpdateCheckWorker(QThread):
         self.finished_check.emit(res)
 
 
-class MainWindow(QMainWindow):
+class MainWindow(ProjectFileMixin, QMainWindow):
     """Modern sidebar-driven steel estimation & cutting-list studio with inspectors on every page."""
 
     def __init__(
@@ -721,17 +722,18 @@ class MainWindow(QMainWindow):
         self._selected_cost_key: str = ""
         self._selected_raw_idx: int = -1
 
+        self._init_project()
         self._stock_filter_mode: str = "ALL"
         self._cut_mode: str = "ALL"
 
         self._build_ui()
 
         if initial_file and initial_file.exists():
-            self.load_report_file(initial_file)
+            self.load_file(initial_file)
         else:
             self.load_dataset(
                 self.dataset,
-                status_msg="Proje yüklenmedi — Tekla'dan veri çekin veya bir .tmetraj raporu açın.",
+                status_msg="Proje yüklenmedi — Tekla'dan veri çekin veya bir rapor / proje dosyası açın.",
             )
 
     # =========================================================================
@@ -863,6 +865,10 @@ class MainWindow(QMainWindow):
         pl.addWidget(self.lbl_side_proj)
         pl.addWidget(self.lbl_side_stage)
         pl.addWidget(self.lbl_side_meta)
+        self.lbl_side_file = QLabel("")
+        self.lbl_side_file.setObjectName("projMeta")
+        self.lbl_side_file.setWordWrap(True)
+        pl.addWidget(self.lbl_side_file)
         lay.addWidget(pcard)
 
         self.btn_side_tekla = QPushButton(t("btn_pull_tekla", self.ui_lang))
@@ -874,6 +880,11 @@ class MainWindow(QMainWindow):
         self.btn_side_open.setObjectName("sideActionBtn")
         self.btn_side_open.clicked.connect(self._on_open_report)
         lay.addWidget(self.btn_side_open)
+
+        self.btn_side_project = QPushButton(t("prj_menu", self.ui_lang))
+        self.btn_side_project.setObjectName("sideActionBtn")
+        self.btn_side_project.setMenu(self._build_project_menu())
+        lay.addWidget(self.btn_side_project)
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
@@ -2330,15 +2341,9 @@ class MainWindow(QMainWindow):
     # Data Loading & Full Recalculation
     # =========================================================================
 
-    def load_report_file(self, path: Path) -> None:
-        try:
-            ds = parse_tmetraj(path)
-        except Exception as exc:
-            QMessageBox.critical(self, "Rapor Okuma Hatası", f"Rapor okunamadı:\n{exc}")
-            return
-        self.load_dataset(ds, status_msg=f"Rapor yüklendi: {path.name}")
-
-    def load_dataset(self, dataset: TeklaDataset, *, status_msg: str = "") -> None:
+    def _show_dataset(
+        self, dataset: TeklaDataset, excluded: set[str], status_msg: str, *, split_by_material: bool = False
+    ) -> None:
         self.dataset = dataset
         self._selected_main_key = ""
         self._selected_stock_tag = ""
@@ -2347,6 +2352,13 @@ class MainWindow(QMainWindow):
         self._selected_cut_key = ""
         self._selected_cost_key = ""
         self._selected_raw_idx = -1
+        self._updating_ui = True
+        try:
+            self.txt_search.clear()
+            self.chk_split_mat.setChecked(split_by_material)
+        finally:
+            self._updating_ui = False
+        self.filters = FilterCriteria(excluded_profiles=set(excluded), split_by_material=split_by_material)
         self._populate_filter_combos()
         self.recalculate_and_refresh()
 
@@ -2392,8 +2404,9 @@ class MainWindow(QMainWindow):
             self.rules,
             self.stock_repo,
             self.filters,
-            panel_name_map=self.db.load_panel_name_map(),
+            panel_name_map=self.panel_names(),
         )
+        self.schedule_save()
         if hasattr(self, "btn_restore_excluded"):
             n_ex = len(self.filters.excluded_profiles)
             self.btn_restore_excluded.setVisible(n_ex > 0)
@@ -2983,14 +2996,14 @@ class MainWindow(QMainWindow):
             is_pnl = obj.profile.strip().upper().startswith("PNL")
             self.pnl_rename_section.setVisible(is_pnl)
             if is_pnl:
-                saved_map = self.db.load_panel_name_map()
+                saved_map = self.panel_names()
                 cur_pnl_name = saved_map.get(obj.profile, obj.display_name)
                 self.ed_insp_panel_name.setText(cur_pnl_name)
             self.btn_insp_exclude.setVisible(True)
             is_pnl = obj.profile.strip().upper().startswith("PNL")
             self.pnl_rename_section.setVisible(is_pnl)
             if is_pnl:
-                saved_map = self.db.load_panel_name_map()
+                saved_map = self.panel_names()
                 cur_pnl_name = saved_map.get(obj.profile, obj.display_name)
                 self.ed_insp_panel_name.setText(cur_pnl_name)
             self.btn_insp_exclude.setVisible(True)
@@ -3534,6 +3547,7 @@ class MainWindow(QMainWindow):
             classes={cls} if cls else set(),
             phases={phs} if phs else set(),
             split_by_material=self.chk_split_mat.isChecked(),
+            excluded_profiles=set(self.filters.excluded_profiles),
         )
         self.recalculate_and_refresh()
 
@@ -3568,7 +3582,7 @@ class MainWindow(QMainWindow):
         new_name = self.ed_insp_panel_name.text().strip()
         if not new_name:
             return
-        self.db.save_panel_name_map({obj.profile: new_name})
+        self.store_panel_names({obj.profile: new_name})
         self.recalculate_and_refresh()
         self.status_bar.showMessage(f"Panel ismi kaydedildi ve Panel Listesi ile senkronlandı: {new_name}", 5000)
 
@@ -3580,7 +3594,7 @@ class MainWindow(QMainWindow):
             self.cmb_class.setCurrentIndex(0)
             self.cmb_phase.setCurrentIndex(0)
             self.chk_split_mat.setChecked(False)
-            self.filters = FilterCriteria()
+            self.filters = self._reset_filters_keep_excluded()
         finally:
             self._updating_ui = False
         self.recalculate_and_refresh()
@@ -3664,6 +3678,8 @@ class MainWindow(QMainWindow):
         self.lbl_brand_sub.setText(t("brand_sub", lc))
         self.btn_side_tekla.setText(t("btn_pull_tekla", lc))
         self.btn_side_open.setText(t("btn_open_report", lc))
+        self.btn_side_project.setText(t("prj_menu", lc))
+        self._refresh_project_label()
         self.btn_side_panel_pdf.setText(t("btn_panel_pdf", lc))
         self.btn_side_cut_pdf.setText(t("btn_cutting_pdf", lc))
         self.btn_side_excel.setText(t("btn_excel_export", lc))
@@ -3738,7 +3754,11 @@ class MainWindow(QMainWindow):
             self.rules.default_other_bar_m = 6.0
             self.spn_other_bar.setValue(6.0)
         try:
-            self.db.save_rules(self.rules)
+            # The norm is a preference of this computer; an open project keeps its own copy too
+            base = self.db.load_rules() if self.project_path else self.rules
+            base.norm_preset = self.rules.norm_preset
+            base.default_other_bar_m = self.rules.default_other_bar_m
+            self.db.save_rules(base)
         except Exception:
             pass
 
@@ -3786,12 +3806,23 @@ class MainWindow(QMainWindow):
         ]
         self.rules.gijon_bar_length_m = self.spn_gijon_bar.value()
         self.rules.unit_gross_source = self.cmb_gross_src.currentData() or "AUTO_CATALOG"
+        in_project = False
         try:
-            self.db.save_rules(self.rules)
+            in_project = self.store_rules()
         except Exception:
             pass
         self.recalculate_and_refresh()
-        self.status_bar.showMessage("Mühendislik kuralları veritabanına kaydedildi ve uygulandı.", 5000)
+        self.status_bar.showMessage(
+            t("prj_rules_project" if in_project else "prj_rules_default", self.ui_lang), 6000
+        )
+
+    def _sync_rule_widgets(self) -> None:
+        self.ed_12m.setText(", ".join(self.rules.commercial_12m_prefixes))
+        self.spn_other_bar.setValue(self.rules.default_other_bar_m)
+        self.ed_plate_pref.setText(", ".join(self.rules.plate_prefixes))
+        self.spn_gijon_bar.setValue(self.rules.gijon_bar_length_m)
+        self.cmb_gross_src.setCurrentIndex(max(0, self.cmb_gross_src.findData(self.rules.unit_gross_source)))
+        self.lbl_diag_norm.setText(self.rules.norm_preset)
 
     def _on_clear_stock(self) -> None:
         self.stock_repo.clear_stock_only()
@@ -3827,10 +3858,10 @@ class MainWindow(QMainWindow):
             self,
             f"{APP_NAME} — {t('btn_open_report', self.ui_lang)}",
             str(Path.home()),
-            "FerroCore Report (*.tmetraj);;All Files (*.*)",
+            "FerroCore (*.ferro *.tmetraj);;All Files (*.*)",
         )
         if path_str:
-            self.load_report_file(Path(path_str))
+            self.load_file(Path(path_str))
 
     def _on_pull_from_tekla(self) -> None:
         dlg = TeklaSessionDialog(self)
@@ -3848,9 +3879,9 @@ class MainWindow(QMainWindow):
             QMessageBox.critical(self, "Tekla API Hatası", f"Veri çekilemedi:\n{exc}")
             self.status_bar.clearMessage()
             return
-        self.load_dataset(
+        self.load_report(
             ds,
-            status_msg=f"Tekla {dlg.selected_version} ({ds.metadata.scope}) yüklendi — {len(ds.parts)} parça.",
+            f"Tekla {dlg.selected_version} ({ds.metadata.scope}) yüklendi — {len(ds.parts)} parça.",
         )
 
     def _safe_slug(self, text: str) -> str:
@@ -3871,6 +3902,8 @@ class MainWindow(QMainWindow):
                     return rep
                 except OSError:
                     pass
+        if self.project_path is not None and os.access(self.project_path.parent, os.W_OK):
+            return self.project_path.parent
         fallback = Path.home() / "Documents" / "FerroCore"
         fallback.mkdir(parents=True, exist_ok=True)
         return fallback
@@ -3955,7 +3988,7 @@ class MainWindow(QMainWindow):
         proj_lbl = self.dataset.metadata.title2 or self.dataset.metadata.project_name
         dlg = PanelRenameDialog(
             panels,
-            self.db.load_panel_name_map(),
+            self.panel_names(),
             project_label=proj_lbl,
             lang=self.ui_lang,
             parent=self,
@@ -3964,7 +3997,7 @@ class MainWindow(QMainWindow):
             return
         rename_map = dlg.get_rename_map()
         try:
-            self.db.save_panel_name_map(rename_map)
+            self.store_panel_names(rename_map)
         except Exception:
             pass
         # Sync renamed panel labels back into Metraj Özeti immediately!
